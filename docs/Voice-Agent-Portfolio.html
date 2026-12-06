@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A voice AI quality engineering case study: a local Python voice agent using Pipecat, WebRTC, MLX Whisper, Ollama, Qwen3 and Kokoro.">
+<title>Voice-Agent | Engineering Portfolio</title>
+<style>
+:root{--paper:#faf9f5;--ink:#292d29;--muted:#646b62;--green:#3e6150;--line:#d6d9cf;--shade:#eff1eb;--white:#fff;--code:#f0f1ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.68 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:900px;margin:auto;padding:64px 46px 70px}header{border-top:5px solid var(--green);padding-top:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}.eyebrow{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;font-weight:700;color:var(--green)}h1,h2,h3{line-height:1.23;letter-spacing:-.022em}h1{font:700 clamp(2.8rem,8vw,4.6rem)/1.02 Georgia,serif;margin:16px 0 12px}h2{font:700 1.9rem/1.22 Georgia,serif;margin:0 0 18px}h3{font-size:1.15rem;margin:26px 0 8px}p{margin:0 0 14px}.subtitle{font-size:1.18rem;color:var(--muted);max-width:690px;line-height:1.5}.byline{font-weight:650;margin:20px 0 3px}.disclosure{font-size:.88rem;color:var(--muted);max-width:690px}.meta{font-size:.8rem;color:var(--muted);margin-top:12px}section{padding-top:36px;margin-top:12px;border-top:1px solid var(--line);scroll-margin-top:20px}section:first-of-type{border:0;margin-top:0;padding-top:30px}.num{display:block;font:700 .75rem/1.4 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin-bottom:7px}a{color:var(--green);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}a:focus-visible{outline:2px solid var(--green);outline-offset:3px}nav{border:1px solid var(--line);padding:19px 23px;margin:18px 0 28px;background:var(--shade)}nav h2{font:700 1rem system-ui,sans-serif;margin:0 0 12px}nav ol{columns:2;column-gap:36px;margin:0;padding-left:22px;font-size:.94rem}nav li{break-inside:avoid;padding:2px 0}nav a{text-decoration:none}nav a:hover{text-decoration:underline}ul,ol{margin:8px 0 17px;padding-left:24px}li{padding:2px 0}strong{font-weight:650}.callout{border-left:4px solid var(--green);background:var(--shade);padding:14px 19px;margin:18px 0}.callout p:last-child{margin-bottom:0}.tablewrap{overflow-x:auto;margin:14px 0 21px;border:1px solid var(--line)}table{border-collapse:collapse;width:100%;font-size:.91rem;text-align:left;line-height:1.5}th,td{padding:10px 12px;vertical-align:top;border-bottom:1px solid var(--line)}th{background:#e8ece4;color:#34483b;font-weight:700}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#f4f5ef}code{font: .87em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--code);padding:2px 4px;overflow-wrap:anywhere}pre{background:var(--code);border:1px solid var(--line);padding:16px 18px;margin:12px 0 20px;overflow-x:auto;font-size:.9rem;line-height:1.5;tab-size:4}pre code{padding:0;background:none;font-size:inherit;overflow-wrap:normal}figure{margin:20px 0 24px}figcaption{font-size:.88rem;color:var(--muted);margin-top:8px}svg{display:block;width:100%;height:auto;max-width:100%}.diagram{background:#fdfdfa;border:1px solid var(--line);padding:12px}.tag{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--green)}.small{font-size:.89rem;color:var(--muted)}.equation{font-family:Georgia,serif;font-size:1.08rem;padding:12px 15px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}.memory{border:1px solid var(--line);padding:19px;background:#fdfdfa}.memory h3{margin:0 0 8px}.memory .tablewrap{margin:10px 0 16px}.memory p:last-child{margin-bottom:0}.refs{font-size:.9rem;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);margin-top:40px;padding-top:20px;font-size:.83rem;color:var(--muted)}sup a{text-decoration:none;font-size:.83rem;font-weight:650}
+@media(max-width:650px){main{padding:30px 18px 42px}nav ol{columns:1}h2{font-size:1.6rem}table{min-width:510px}pre{padding:12px;font-size:.82rem}}
+@media print{@page{size:A4;margin:16mm}html{scroll-behavior:auto}body{background:#fff;font-size:10.5pt;line-height:1.5}main{max-width:none;padding:0}h1{font-size:38pt}h2{font-size:20pt}h3{font-size:12pt}nav ol{columns:2}section{padding-top:17px;margin-top:10px}h2,h3{break-after:avoid}tr,figure,.callout{break-inside:avoid}thead{display:table-header-group}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt}table{font-size:8.5pt;min-width:0}.tablewrap{overflow:visible}a{color:#334c3d}#memory-map{break-before:page}.memory{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="eyebrow">Engineering portfolio · Technical article</div>
+<h1>Voice-Agent</h1>
+<p class="subtitle">Building and evaluating a modular, local-first conversational AI system without committing the application to one provider.</p>
+<p class="disclosure">I used AI assistance for structuring, editing and presentation; the ideas, learning, examples, interpretations and conclusions are my own.</p>
+<p class="meta">Project baseline: December 2026 · Python 3.12 · Pipecat 1.18.0 · Apple Silicon · Portfolio case study</p>
+</header>
+<section id="abstract">
+<h2>Abstract</h2>
+<p>My experience in voluntary voice-AI quality engineering prompted me to build a demonstrable voice agent of my own. I wanted to understand the system from the implementation side as well as the testing side: how speech becomes model input, how the response is generated and spoken, and how each stage can be tested. My objective was to run it on my existing hardware without becoming dependent on paid inference APIs or a single model. I was initially exploring Pipecat because it offered a way to combine different AI services. However, the question that mattered to me was not just how to get the quickstart working: if I wanted to replace Pipecat, the speech recogniser, the language model or the voice generator tomorrow, how much of the application would I have to rebuild?</p>
+<p>I chose a local-first cascade on a MacBook Air M5: Pipecat and SmallWebRTC for realtime orchestration and transport, MLX Whisper for recognition, Qwen3 served by Ollama for language generation, and Kokoro for synthesis. After resolving dependency and model-format issues, I was able to have a working conversation with the agent. This article explains the decisions behind that baseline, what I learnt during implementation and the architecture I would recommend as the system evolves. The prototype is working; latency, accuracy, fault tolerance, security and concurrent capacity still need formal evaluation before it can be described as production-grade.</p>
+<div class="callout">
+<p><strong>Project at a glance</strong></p>
+<ul>
+<li><strong>Built:</strong> a functioning local browser voice agent, integrating SmallWebRTC, Silero VAD, MLX Whisper, Qwen3 through Ollama and Kokoro TTS.</li>
+<li><strong>Engineering decisions:</strong> a composable cascade, explicit configuration, hardware-aware models and a roadmap for provider-independent service adapters.</li>
+<li><strong>Verification so far:</strong> Python syntax checks, dependency/import troubleshooting and a successful local conversational run.</li>
+<li><strong>Next milestone:</strong> repeatable end-to-end regression testing for conversation, interruptions and failure recovery, followed by measured latency and transcription accuracy.</li>
+</ul>
+<p class="small">Readers interested in the design can start with <a href="#mental-model">architecture</a>; the <a href="#case-study">implementation journey</a> and <a href="#evaluation">evaluation framework</a> explain the engineering and quality assurance approach.</p>
+</div>
+</section>
+<section id="project-profile">
+<h2><span class="num">Project profile</span>Voice AI quality engineering and conversational AI</h2>
+<p>I built and locally ran this browser-based voice-agent prototype using Python 3.12 and Pipecat. It connects realtime WebRTC audio to a cascaded speech-to-text, language-model and text-to-speech pipeline using MLX Whisper, Qwen3 through Ollama, and Kokoro.</p>
+<h3>What I built and learned</h3>
+<ul>
+<li>I integrated a working local voice pipeline with SmallWebRTC, Silero voice activity detection, MLX Whisper speech recognition, Ollama LLM inference and Kokoro speech synthesis.</li>
+<li>I investigated dependency and model-format issues and documented setup, architecture boundaries, failure modes and a reproducible local run path.</li>
+<li>I identified next quality-engineering steps: conversation regression, transcription accuracy, response latency, interruption handling and service failure recovery. These measurements and automated regression tests are planned, not completed.</li>
+</ul>
+<h3>Skills and technologies</h3>
+<p><strong>Programming:</strong> Python 3.12, uv dependency management.</p>
+<p><strong>Voice AI:</strong> speech-to-text (STT), large language models (LLMs), text-to-speech (TTS), realtime WebRTC, voice activity detection (VAD), conversational AI, local inference.</p>
+<p><strong>Tools:</strong> Pipecat, MLX Whisper, Ollama, Qwen3, Kokoro, Silero VAD.</p>
+</section>
+<nav aria-label="Table of contents">
+<h2>Contents</h2>
+<ol>
+<li><a href="#project-profile">Project profile and skills</a></li>
+<li><a href="#mental-model">Recommended architecture: modular and provider-independent</a></li>
+<li><a href="#architecture">Architecture and session lifecycle</a></li>
+<li><a href="#terminology">Terminology</a></li>
+<li><a href="#decisions">Technology analysis and decisions</a></li>
+<li><a href="#hardware">Hardware and inference economics</a></li>
+<li><a href="#setup">Reproducible environment setup</a></li>
+<li><a href="#implementation">Implementation and configuration</a></li>
+<li><a href="#sdlc">Making the architecture pluggable: design and SDLC</a></li>
+<li><a href="#examples">Practical examples and agent tools</a></li>
+<li><a href="#failures">Failure modes and troubleshooting</a></li>
+<li><a href="#evaluation">Testing and evaluation</a></li>
+<li><a href="#case-study">Case study: first working session</a></li>
+<li><a href="#roadmap">Production hardening roadmap</a></li>
+<li><a href="#memory-map">One-page memory map</a></li>
+<li><a href="#discussion">Key discussion points</a></li>
+<li><a href="#conclusion">Conclusion</a></li>
+<li><a href="#references">Technical references</a></li>
+</ol>
+</nav>
+<section id="mental-model">
+<h2><span class="num">01 / Architectural recommendation</span>Recommended architecture: Modular and provider-independent</h2>
+<p>My recommendation is to build the voice agent as a modular application, with independently replaceable speech, language and voice-generation services. Pipecat happens to be the orchestration framework I have selected for the first implementation. It should not define the application’s identity or the shape of its business logic.</p>
+<div class="callout"><p><strong>The design objective:</strong> build a voice-agent application that uses Pipecat today, rather than a Pipecat application that can only work with today's models.</p></div>
+<p>There are three levels of independence, and confusing them can create an unrealistic expectation of portability.</p>
+<div class="tablewrap"><table><thead><tr><th>Level</th><th>What can change</th><th>What should remain stable</th></tr></thead><tbody>
+<tr><td>Model independence</td><td>Qwen3 8B to another Ollama-compatible LLM; alternative compatible Whisper checkpoint; a different Kokoro voice</td><td>The orchestration flow, application rules and user experience contract</td></tr>
+<tr><td>Provider independence</td><td>MLX Whisper to a streaming ASR service; Ollama to a hosted LLM API; Kokoro to an alternative TTS engine</td><td>Application interfaces and policies; a provider adapter, dependencies and settings change at the integration boundary</td></tr>
+<tr><td>Framework independence</td><td>Pipecat to LiveKit Agents or another realtime orchestration implementation</td><td>Domain logic, prompts, tool schemas, permission checks, evaluation fixtures and independently defined application contracts</td></tr>
+</tbody></table></div>
+<p><strong>Provider-independent is an architectural intention, not a promise that every AI model is automatically interchangeable.</strong> The current bot composes separate Pipecat services, which is already a useful starting point. However, it directly instantiates specific service classes. True configuration-driven provider selection, capability checks and framework-independent application boundaries are the next stage of the design, not features I am claiming to have implemented.</p>
+<h3>1.1 Architectural decision drivers</h3>
+<div class="tablewrap"><table><thead><tr><th>Design priority</th><th>Decision taken</th><th>Reason and trade-off</th></tr></thead><tbody>
+<tr><td>Extensibility</td><td>Separate STT, LLM, TTS, transport and conversation state</td><td>Each layer can evolve independently. More integration boundaries must be tested.</td></tr>
+<tr><td>Pluggability</td><td>Compose the first version using provider services; introduce factories and configuration selectors next</td><td>A new implementation should be added at one boundary instead of hard-coded throughout the application.</td></tr>
+<tr><td>Low coupling / migration</td><td>Keep domain operations and authorisation outside Pipecat frames and provider SDKs</td><td>Preserves application investment if orchestration changes. Realtime media and session code will still require migration work.</td></tr>
+<tr><td>Local-first / economic feasibility</td><td>Use downloadable models, loopback inference and browser transport</td><td>No mandatory paid inference APIs for this prototype; compute, licences, uptime and operations remain responsibilities.</td></tr>
+<tr><td>Maintainability / reproducibility</td><td>Use a uv lockfile, explicit model identifiers, version-aware documentation and a thin entry point</td><td>Facilitates repeatable setup and controlled upgrades rather than copying incompatible snippets.</td></tr>
+<tr><td>Verifiability / performance</td><td>Expose intermediate transcript, response text and audio boundaries; evaluate model swaps separately</td><td>Enables diagnosis and regression testing. A cascade may incur more turn latency than an integrated model.</td></tr>
+<tr><td>Security / operational resilience</td><td>Separate model proposals from tool execution; define session ownership and failure boundaries</td><td>Changing a provider must not change what the agent is authorised to do. Production controls remain a planned milestone.</td></tr>
+</tbody></table></div>
+<h3>1.2 Core mental model and functional requirements</h3>
+<p>Think of the agent as a conversation control loop operating over continuous audio. The microphone generates samples at a constant rate; models operate at variable rates. Orchestration must reconcile these two clocks while controlling when the agent is permitted to speak, when it must stop and which conversational state remains valid. Raw model capability is necessary, but not sufficient.</p>
+<div class="callout"><p><strong>Central design principle:</strong> models transform information; the framework coordinates time, state and cancellation; application code defines what the agent is allowed to do.</p></div>
+<p>I prioritised local inference, no mandatory commercial API subscriptions, natural English conversation and the ability to test different providers on the same hardware. I did not try to identify one universally superior model; I wanted a repeatable way to discover which model and runtime combination best serves the conversation. The local approach gives me control over data flow and recurring costs, but it also makes me responsible for compute, maintenance and availability.</p>
+<div class="tablewrap"><table><thead><tr><th>Requirement</th><th>Design consequence</th><th>Baseline evidence</th></tr></thead><tbody>
+<tr><td>Speech in / speech out</td><td>Browser audio, STT, LLM and TTS</td><td>Working conversation reported</td></tr>
+<tr><td>Local processing</td><td>Loopback Ollama, MLX and Kokoro</td><td>Configured; external inference not required</td></tr>
+<tr><td>Natural interaction</td><td>VAD, turn management, concise spoken output, interruption handling</td><td>VAD wired; formal interaction tests pending</td></tr>
+<tr><td>Replaceable services</td><td>Separate providers, explicit settings, thin orchestration</td><td>Pipeline modular; factories proposed</td></tr>
+<tr><td>Reliability and privacy</td><td>Time limits, isolated context, auth, telemetry and data policy</td><td>Production controls not yet implemented</td></tr>
+</tbody></table></div>
+<p>For now, I am deliberately limiting the scope to a single-user browser agent. Telephony, business transactions, persistent memory, remote multi-user deployment and enterprise availability are later milestones. The <a href="#architecture">next section</a> shows what I actually built; <a href="#sdlc">section 8</a> details how I intend to make the provider boundaries explicit.</p>
+</section>
+<section id="architecture">
+<h2><span class="num">02 / System architecture</span>A cascaded real-time pipeline</h2>
+<p>A cascade exposes intermediate text, making the system easier to inspect, replace and test than a single speech-to-speech black box. Pipecat routes audio, text and control frames across processors. Browser media transport is distinct from the HTTP interface to the language-model server.<sup><a href="#r1">[1]</a></sup></p>
+<figure class="diagram">
+<svg viewBox="0 0 720 546" role="img" aria-labelledby="arch-title arch-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="arch-title">Local voice agent architecture</title><desc id="arch-desc">Browser microphone passes audio over SmallWebRTC into Pipecat, through MLX Whisper, user context and Silero turn detection, Ollama Qwen3, Kokoro, and the transport output. Assistant context feeds conversation history.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#50705b"/></marker></defs>
+<rect x="12" y="12" width="696" height="66" rx="4" fill="#e6eae0" stroke="#a0aa9a"/>
+<g fill="#263b30" font-family="system-ui,sans-serif" text-anchor="middle"><text x="360" y="36" font-size="17" font-weight="700">Browser · microphone and speaker</text><text x="360" y="57" font-size="13">SmallWebRTC · bidirectional audio</text></g>
+<rect x="12" y="101" width="696" height="402" rx="4" fill="#f6f7f1" stroke="#a0aa9a"/>
+<text x="27" y="123" font-family="system-ui,sans-serif" font-size="13" fill="#45634f" font-weight="700">LOCAL SERVER · PIPECAT SESSION</text>
+<g fill="#fff" stroke="#a0aa9a">
+<rect x="47" y="140" width="260" height="52" rx="4"/><rect x="47" y="214" width="260" height="52" rx="4"/><rect x="47" y="288" width="260" height="60" rx="4"/><rect x="412" y="288" width="260" height="60" rx="4"/><rect x="412" y="214" width="260" height="52" rx="4"/><rect x="412" y="140" width="260" height="52" rx="4"/><rect x="47" y="383" width="260" height="69" rx="4"/><rect x="412" y="383" width="260" height="69" rx="4"/>
+</g>
+<g fill="#263b30" font-family="system-ui,sans-serif" text-anchor="middle" font-size="15" font-weight="650">
+<text x="177" y="161">Transport input</text><text x="177" y="235">MLX Whisper</text><text x="177" y="312">User aggregator</text>
+<text x="542" y="312">Ollama · Qwen3 8B</text><text x="542" y="235">Kokoro TTS</text><text x="542" y="161">Transport output</text><text x="177" y="406">Silero VAD</text><text x="542" y="406">Assistant aggregator</text>
+</g>
+<g fill="#607064" font-family="system-ui,sans-serif" font-size="12.5" text-anchor="middle">
+<text x="177" y="179">Incoming audio frames</text><text x="177" y="253">Speech → transcript</text><text x="177" y="331">Turns + message history</text><text x="542" y="331">Text via localhost:11434/v1</text><text x="542" y="253">Text → speech</text><text x="542" y="179">Outgoing audio frames</text><text x="177" y="425">Speech activity / boundaries</text><text x="542" y="425">Updates shared LLM context</text>
+</g>
+<g fill="none" stroke="#50705b" stroke-width="2" marker-end="url(#arrow)">
+<path d="M177 78V140"/><path d="M177 192V214"/><path d="M177 266V288"/><path d="M307 318H412"/><path d="M542 288V266"/><path d="M542 214V192"/><path d="M542 140V78"/><path d="M177 383V348" stroke-dasharray="4 4"/><path d="M672 166H688V417H672" stroke-dasharray="4 4"/><path d="M412 417H356V338H307" stroke-dasharray="4 4"/>
+</g><text x="360" y="481" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#607064">WorkerRunner · frame lifecycle · cancellation · metrics</text>
+<g font-family="system-ui,sans-serif" font-size="12" fill="#607064"><path d="M36 523H78" stroke="#50705b" stroke-width="2"/><text x="87" y="527">Media / text processing</text><path d="M365 523H407" stroke="#50705b" stroke-width="2" stroke-dasharray="4 4"/><text x="416" y="527">Control / context relationship</text></g>
+</svg>
+<figcaption>Figure 1. Implemented cascade and local service boundaries. The Silero analyser is configured on the user aggregator; the assistant aggregator follows transport output in the source pipeline. Dashed links represent logical relationships, not independent network calls.</figcaption>
+</figure>
+<h3>Session lifecycle</h3>
+<ol>
+<li>The runner creates a transport and initialises per-session services and conversation context.</li>
+<li>The RTVI client-ready event adds an introductory instruction and queues an LLM run frame. The agent greets the user.</li>
+<li>Speech arrives through the transport. STT transcribes the speech; speech activity and turn-handling logic determine when a user turn is ready to send to the LLM.</li>
+<li>The LLM generates a text response. TTS produces audio, which the transport streams back to the browser. Context aggregators preserve conversational continuity.</li>
+<li>On disconnect, the handler cancels the runner. A production implementation must also handle idle sessions, failed model calls, reconnects and partial turns.</li>
+</ol>
+<p>Streaming can overlap processing, but an offline segmented STT implementation may wait for a completed speech segment. Therefore, a streaming framework does not automatically imply fully incremental transcription or instantaneous responses. The interruption path must stop queued audio as well as ongoing generation; cutting off the speaker alone is insufficient.</p>
+</section>
+<section id="terminology">
+<h2><span class="num">03 / Vocabulary</span>Technical terminology</h2>
+<div class="tablewrap"><table><thead><tr><th>Term</th><th>Operational meaning</th><th>Role in the system</th></tr></thead><tbody>
+<tr><td>STT / ASR</td><td>Converts speech waveform into text</td><td>MLX Whisper</td></tr>
+<tr><td>LLM</td><td>Generates language and potentially tool arguments given context</td><td>Qwen3 model</td></tr>
+<tr><td>Inference runtime</td><td>Loads and executes model weights</td><td>MLX, Ollama, Kokoro runtime</td></tr>
+<tr><td>TTS</td><td>Converts text into playable speech</td><td>Kokoro</td></tr>
+<tr><td>VAD</td><td>Estimates whether speech is present</td><td>Silero; supports turn handling</td></tr>
+<tr><td>Endpointing</td><td>Determines when an utterance or turn is complete</td><td>Balances premature cutoff and long silence</td></tr>
+<tr><td>Barge-in</td><td>User interrupts while the agent speaks</td><td>Cancels stale work and changes turn ownership</td></tr>
+<tr><td>Frame</td><td>Unit of audio, text, event or control information</td><td>Pipecat processing contract</td></tr>
+<tr><td>WebRTC / RTVI</td><td>Realtime media transport / conversational client-server event protocol</td><td>Browser connection and readiness</td></tr>
+<tr><td>Quantisation</td><td>Lower-precision representation of model weights</td><td>Reduces memory; may affect quality</td></tr>
+<tr><td>TTFT / TTFB</td><td>Time to first token / first byte or meaningful output of a stage</td><td>Latency diagnosis</td></tr>
+<tr><td>RAG</td><td>Retrieves relevant external evidence into model context</td><td>Future grounded knowledge access</td></tr>
+<tr><td>Backpressure</td><td>Prevents slower consumers from accumulating unbounded work</td><td>Queues, flow control and cancellation</td></tr>
+</tbody></table></div>
+</section>
+<section id="decisions">
+<h2><span class="num">04 / Design decisions</span>Technology selection and trade-offs</h2>
+<p>The official quickstart installation pattern illustrates optional provider integrations:</p>
+<pre><code>uv add "pipecat-ai[daily,deepgram,openai,cartesia,silero]"</code></pre>
+<p>Pipecat is the framework, not an LLM. The bracketed extras request provider-related dependencies: Daily handles media transport, Deepgram performs cloud STT, OpenAI supplies LLM access, Cartesia synthesises speech and Silero provides local VAD. Installing an SDK does not purchase access or start a hosted service. The example is a convenient managed-service route, but the framework itself does not require those vendors.</p>
+<div class="tablewrap"><table><thead><tr><th>Framework / approach</th><th>Strength</th><th>Trade-off and decision</th></tr></thead><tbody>
+<tr><td><strong>Pipecat</strong><sup><a href="#r1">[1]</a></sup></td><td>Python composition, frames, provider integrations, configurable transport</td><td>Requires application-level operational design. Selected for transparent cascade and local experimentation.</td></tr>
+<tr><td>LiveKit Agents<sup><a href="#r2">[2]</a></sup></td><td>Rooms, realtime media, worker deployment and voice pipelines; Python and Node.js</td><td>Excellent alternative when room infrastructure, distributed workers or SIP dominate. Self-hosting adds infrastructure.</td></tr>
+<tr><td>LangGraph / custom LLM orchestration<sup><a href="#r14">[14]</a></sup></td><td>Explicit multi-step workflow and business state</td><td>Useful inside an agent for complex decisions; not a substitute for media transport and interruption management.</td></tr>
+<tr><td>Custom asyncio / WebRTC stack</td><td>Maximum ownership of interfaces and scheduling</td><td>Must develop session lifecycle, resampling, frame flow, cancellation and integration testing. Unnecessary initial effort.</td></tr>
+<tr><td>Hosted realtime speech-to-speech or managed voice platform</td><td>Rapid deployment and potentially natural prosody / fewer explicit stages</td><td>Provider dependence, usage fees and reduced intermediate observability; evaluate when quality or operations justify cost.</td></tr>
+</tbody></table></div>
+<h3>Component-level alternatives</h3>
+<p>The value of selecting Pipecat is not that it makes the table below obsolete. It gives me a practical way to test its rows independently, while retaining the overall conversation pipeline.</p>
+<div class="tablewrap"><table><thead><tr><th>Layer</th><th>Chosen baseline</th><th>Alternatives and when to consider them</th></tr></thead><tbody>
+<tr><td>Transport</td><td>SmallWebRTC</td><td>Daily or LiveKit when managed connectivity, geographic reach, rooms or telephony matter; TURN and networking still need attention in self-hosted deployments.</td></tr>
+<tr><td>STT</td><td>MLX Whisper large-v3-turbo Q4</td><td>Faster-Whisper (CTranslate2, CPU/CUDA) on Linux;<sup><a href="#r15">[15]</a></sup> smaller Whisper for lower latency; sherpa-onnx streaming models for incremental ASR; Deepgram / cloud services for managed streaming.</td></tr>
+<tr><td>LLM runtime</td><td>Ollama</td><td>llama.cpp for deeper local runtime control;<sup><a href="#r16">[16]</a></sup> vLLM for supported server GPU deployments and batching; cloud API when model quality or capacity requires it.</td></tr>
+<tr><td>LLM</td><td>Qwen3 8B</td><td>Qwen3 4B or Llama 3.2 3B-class candidate for quicker turns; other instruct models or hosted LLMs for stronger instruction following and tools. Benchmark regional accents indirectly through STT, not LLM branding.</td></tr>
+<tr><td>TTS</td><td>Kokoro, British English</td><td>Piper for lightweight offline synthesis;<sup><a href="#r17">[17]</a></sup> Cartesia or ElevenLabs where managed expressive voices, streaming or language coverage justify cost.</td></tr>
+<tr><td>VAD</td><td>Silero</td><td>WebRTC VAD for a lightweight baseline; learned turn detectors when pauses and semantic completion are harder than speech detection.</td></tr>
+</tbody></table></div>
+<p>MLX is particularly relevant to the chosen Apple Silicon platform.<sup><a href="#r3">[3]</a></sup> The speech model and engine must be compatible; a Hugging Face repository converted for CTranslate2 is not interchangeable with an MLX checkpoint. Kokoro offers a feasible local synthesis path, while Ollama abstracts the LLM-loading process behind an HTTP API. None of these choices constitutes evidence of superior accuracy or latency over all alternatives.</p>
+<p><strong>Cost and licence distinction:</strong> open-source code and downloadable weights remove mandatory inference API charges for the configured path, not hardware, energy, maintenance, model acquisition, networking or hosting costs. Review each model, voice asset and dependency licence and redistribution terms before commercial delivery. Free hosted quotas can change and are not a production cost model.</p>
+</section>
+<section id="hardware">
+<h2><span class="num">05 / Capacity</span>Is the MacBook Air M5 sufficient?</h2>
+<p>Before downloading models, I wanted to understand whether my MacBook Air M5 — 24 GB unified memory, 1 TB SSD and a 10-core configuration — was sufficient for the project. My successful local conversation answers the feasibility question for this stack. It does not establish sustained throughput, simultaneous session capacity or worst-case latency.</p>
+<div class="tablewrap"><table><thead><tr><th>Installed Ollama model</th><th>Reported disk size</th><th>Intended role</th></tr></thead><tbody>
+<tr><td><code>qwen3:8b</code></td><td>5.2 GB</td><td>Current conversation model</td></tr>
+<tr><td><code>qwen2:7b</code></td><td>4.4 GB</td><td>Existing comparison candidate</td></tr>
+<tr><td><code>llama3.2:latest</code></td><td>2.0 GB</td><td>Potential lower-memory baseline</td></tr>
+<tr><td><code>all-minilm:latest</code></td><td>45 MB</td><td>Embedding model for future retrieval, not dialogue generation</td></tr>
+</tbody></table></div>
+<p>Weight-file size is not peak runtime memory. Unified memory is shared by applications and accelerator workloads, and KV cache grows with context length; audio buffers, model scratch space, operating system and IDE also consume memory. The fanless machine should be tested for thermal throttling during long sessions. Storage capacity is ample for the recorded model files, but model caches should be monitored separately from working memory.</p>
+<p>Keep Qwen3 8B as the known-good baseline and test smaller models only against fixed evaluation cases. Qwen3 can perform a thinking phase, which may significantly delay the first spoken token.<sup><a href="#r4">[4]</a></sup> Compare thinking-enabled and disabled configurations using an actual supported Ollama API setting; do not assume a CLI preference is inherited by Pipecat's HTTP calls. Verify that reasoning text is never vocalised. Use Activity Monitor memory pressure, <code>ollama ps</code>, model warm-up timings and sustained latency distributions. Quantisation and smaller context are tuning options, not substitutes for evidence.</p>
+</section>
+<section id="setup">
+<h2><span class="num">06 / Reproducibility</span>Environment and project initialisation</h2>
+<p>I had already created a Python 3.12 project using uv when I reached the Pipecat quickstart. This raised a practical question: why initialise another project through Pipecat if a Python project already exists? The answer is that the two commands work at different levels. uv establishes dependency management; Pipecat creates application-specific code and configuration. The commands below reconstruct my development path and verification steps, not a requirement to recreate an already working repository.</p>
+<h3>6.1 Initialise once at the project root</h3>
+<pre><code># For a fresh manually named project only
+uv init voice-agent --python 3.12
+cd voice-agent
+uv tool install "pipecat-ai[cli]"
+pipecat init .</code></pre>
+<p><code>uv tool install</code> isolates the CLI tool from application dependencies. <code>pipecat init .</code> targets the current directory, avoiding a nested <code>voice-agent/voice-agent</code>. As a separate alternative, the quickstart uses <code>pipecat init quickstart</code> followed by <code>cd pipecat-quickstart</code>; this is a template route, not another required step.<sup><a href="#r5">[5]</a></sup></p>
+<p>The CLI offers a coding-agent path, which establishes guidance such as <code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>GETTING_STARTED.md</code>, and a runnable-bot path, which generates executable application files. Both are valid: the former gives a coding agent project conventions; the latter provides the fastest known-good execution baseline. This project selected the coding-agent route and then scaffolded a local cascade. Do not rerun scaffolding over a working project just to obtain files from another template.</p>
+<h3>6.2 Add version-aware coding context</h3>
+<pre><code>pipecat context-hub install
+pipecat context-hub --help</code></pre>
+<p>Context Hub is a development-time reference service, exposing indexed Pipecat documentation, examples and source information to compatible coding tools via MCP.<sup><a href="#r6">[6]</a></sup> Restart the IDE/agent after registration and check that its MCP setup actually exposes the tools. Its index must be current and compared against the application package version; installing it does not create a runnable bot or change the STT model. For VS Code, follow the printed MCP configuration guidance if automatic registration did not apply. Trust only a project whose contents are known.</p>
+<h3>6.3 Observed directory structure</h3>
+<pre><code>voice-agent/
+├── AGENTS.md
+├── CLAUDE.md
+├── GETTING_STARTED.md
+├── README.md
+├── .gitignore
+├── .python-version
+├── main.py
+├── pyproject.toml
+├── pyproject.toml.backup
+├── uv.lock
+├── .venv/
+└── server/
+    ├── bot.py
+    ├── .env
+    ├── .env.example
+    ├── pyproject.toml
+    ├── uv.lock
+    ├── .venv/
+    └── .ruff_cache/</code></pre>
+<p>The root files reflect the initial uv project; <code>server/</code> is the runnable scaffold. Both environments were visible in the project screenshot, as were generated caches. The appropriate execution context is <code>server/</code>. Review the root dependency manifest and any workspace settings before consolidating the redundant environment; avoid deleting files blindly.</p>
+<p>When I compared my directory with the quickstart, I noticed that its Dockerfile and <code>pcc-deploy.toml</code> were missing from mine. That was not necessarily an incomplete installation: those files relate to the deployment option, whereas I had scaffolded a local agent. A linter cache is also generated, not a source requirement. More importantly, Docker deployment needs a separate design decision because the current MLX backend relies on macOS on Apple Silicon.</p>
+<h3>6.4 Install the selected backend and verify imports</h3>
+<pre><code># From voice-agent/server
+uv add "pipecat-ai[mlx-whisper]"
+uv sync --locked
+uv run python --version
+uv run python -c "from importlib.metadata import version; print(version('pipecat-ai'))"
+uv run python -c "from pipecat.services.whisper.stt import WhisperSTTServiceMLX; from pipecat.services.ollama.llm import OLLamaLLMService; from pipecat.services.kokoro.tts import KokoroTTSService; print('All voice agent service imports successful')"</code></pre>
+<p>The generated manifest already contains the other service and transport extras. Confirm they remain present when changing the MLX dependency; inspect <code>pyproject.toml</code> and <code>uv.lock</code>. If preserving version 1.18.0 is explicitly required, constrain the package to that version along with all required extras, then resolve the lock. uv uses the manifest and lock to synchronise the managed environment.<sup><a href="#r7">[7]</a></sup> Imports confirm dependency resolution, not model availability or working audio.</p>
+<h3>6.5 Prepare Ollama and the local configuration</h3>
+<pre><code>ollama list
+# Only if the service is not already running:
+ollama serve
+# In a second terminal, if needed:
+ollama pull qwen3:8b
+curl -fsS http://localhost:11434/api/tags
+ollama run qwen3:8b "Reply in one short sentence."</code></pre>
+<p>The recorded model list already includes Qwen3 8B, so pulling it again is unnecessary. Ollama's local OpenAI-compatible route allows Pipecat to communicate with the model at <code>http://localhost:11434/v1</code>.<sup><a href="#r8">[8]</a></sup> Use the <code>/api/tags</code> native API for service and model inventory checks; for chat completion use the corresponding <code>/v1/chat/completions</code> route. A local service should remain bound to loopback unless deliberately secured for network access.</p>
+<pre><code># From server/, if .env does not exist:
+test -f .env || cp .env.example .env
+# Edit .env and set the known-working values in section 7.
+uv run bot.py</code></pre>
+<p>Open the browser endpoint printed by the runner, allow microphone access and test a complete conversation. Models and voices may require a network connection for their first download; prepare and cache assets before expecting offline execution. Do not expose the development runner to the public internet.</p>
+</section>
+<section id="implementation">
+<h2><span class="num">07 / Baseline implementation</span>Configuration and code</h2>
+<p>The final working configuration was supplied as follows. No commercial API key is needed by these local services; the file stores model identifiers and an endpoint, not credentials. Nevertheless, protect <code>.env</code> because future configurations may contain secrets.</p>
+<pre><code># server/.env
+
+WHISPER_MODEL="mlx-community/whisper-large-v3-turbo-q4"
+
+# Ollama (LLM)
+OLLAMA_MODEL="qwen3:8b"
+OLLAMA_BASE_URL="http://localhost:11434/v1"
+
+# Text-to-Speech
+KOKORO_VOICE_ID="bf_emma"</code></pre>
+<p>The corresponding service construction in the updated <code>bot.py</code> is shown below, with whitespace normalised for readability and the existing prompt extracted into a variable. These are excerpts, not a standalone replacement for the scaffold.</p>
+<pre><code>from pipecat.transcriptions.language import Language
+from pipecat.services.whisper.stt import WhisperSTTServiceMLX
+from pipecat.services.ollama.llm import OLLamaLLMService
+from pipecat.services.kokoro.tts import KokoroTTSService
+
+# Inside run_bot(), after loading configuration:
+stt = WhisperSTTServiceMLX(
+    settings=WhisperSTTServiceMLX.Settings(
+        model=os.getenv("WHISPER_MODEL")
+    )
+)
+
+llm = OLLamaLLMService(
+    base_url=os.getenv("OLLAMA_BASE_URL"),
+    settings=OLLamaLLMService.Settings(
+        model=os.getenv("OLLAMA_MODEL"),
+        system_instruction=system_prompt,
+    ),
+)
+
+tts = KokoroTTSService(
+    settings=KokoroTTSService.Settings(
+        voice=os.getenv("KOKORO_VOICE_ID"),
+        language=Language.EN_GB,
+    )
+)</code></pre>
+<p>Python class names are case-sensitive. <code>OLLamaLLMService</code> (capital OLL) is the adapter name in Pipecat's documented API and the working source, not <code>OllamaLLMService</code>.<sup><a href="#r9">[9]</a></sup> Ollama executes Qwen3; the adapter translates the framework interaction into the runtime's API. The nested <code>Settings</code> classes match the installed Pipecat style and should be preferred to obsolete examples of constructor-level model arguments.<sup><a href="#r10">[10]</a></sup></p>
+<p>The prompt asks for helpful, brief, speakable responses without emojis, bullets or visual formatting. That is an interface contract: written Markdown is not necessarily natural spoken language. <code>bf_emma</code> is paired with <code>Language.EN_GB</code>; this is a TTS setting, not a guarantee that transcription uses British spelling or understands every accent.</p>
+<h3>7.1 Pipeline and context</h3>
+<pre><code>context = LLMContext()
+user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
+    context,
+    user_params=LLMUserAggregatorParams(
+        vad_analyzer=SileroVADAnalyzer()
+    ),
+)
+
+pipeline = Pipeline([
+    transport.input(),
+    stt,
+    user_aggregator,
+    llm,
+    tts,
+    transport.output(),
+    assistant_aggregator,
+])
+
+worker = PipelineWorker(
+    pipeline,
+    params=PipelineParams(
+        enable_metrics=True,
+        enable_usage_metrics=True,
+    ),
+    observers=[],
+)</code></pre>
+<p>Context is created per session, preventing inadvertent reuse of a single global message history. The worker manages the pipeline lifecycle and is added to a <code>WorkerRunner</code>. The current implementation enables framework metrics but has no explicit observers or durable monitoring sink. Having a flag enabled does not demonstrate service-level objectives.</p>
+<h3>7.2 Connection and shutdown</h3>
+<pre><code>@worker.rtvi.event_handler("on_client_ready")
+async def on_client_ready(rtvi):
+    context.add_message({
+        "role": "developer",
+        "content": "Start by concisely introducing yourself.",
+    })
+    await worker.queue_frames([LLMRunFrame()])
+
+@transport.event_handler("on_client_disconnected")
+async def on_client_disconnected(transport, client):
+    logger.info("Client disconnected")
+    await runner.cancel()</code></pre>
+<p>The first handler starts the conversation; the second stops the session. The source also logs connection events and enables inbound and outbound audio in the <code>webrtc</code> transport configuration. For production, guard the greeting against repeated client-ready events and test whether the chosen adapter maps message roles as intended. Do not let an introductory instruction accidentally govern every subsequent turn. Robust cleanup must release pending inference, audio and application resources, including those created before a startup failure.</p>
+</section>
+<section id="sdlc">
+<h2><span class="num">08 / Software engineering</span>Making the architecture pluggable</h2>
+<p>The architectural goal identified in section 1 becomes an implementation discipline here. Each technology-specific component should have a clear responsibility and a limited set of dependencies. Rather than putting provider logic into every business feature, I would use a composition root (the entry point that selects and constructs services) and smaller adapters around external dependencies. Business logic, prompts, authorisation rules, and evaluation fixtures should be reusable even if I replace the realtime framework.</p>
+<figure class="diagram">
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="boundary-title boundary-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="boundary-title">Proposed separation of application and framework</title><desc id="boundary-desc">Domain and policy are framework independent; the orchestration and media adapters are implementation-specific; configuration and telemetry cross boundaries.</desc>
+<defs><marker id="barr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#50705b"/></marker></defs>
+<rect x="18" y="13" width="684" height="70" rx="4" fill="#e4ebe1" stroke="#a0aa9a"/>
+<rect x="18" y="111" width="684" height="70" rx="4" fill="#fafbf7" stroke="#a0aa9a"/>
+<rect x="18" y="209" width="684" height="70" rx="4" fill="#fafbf7" stroke="#a0aa9a"/>
+<g font-family="system-ui,sans-serif" fill="#263b30" text-anchor="middle"><text x="360" y="39" font-size="17" font-weight="700">Application core · portable</text><text x="360" y="62" font-size="13">Policies · business tools · prompts · domain types · test cases</text><text x="360" y="137" font-size="17" font-weight="700">Orchestration · replaceable</text><text x="360" y="160" font-size="13">Pipecat frames, worker, transport events, session coordination</text><text x="360" y="235" font-size="17" font-weight="700">Provider adapters · backend specific</text><text x="360" y="258" font-size="13">MLX/Faster-Whisper · Ollama/remote LLM · Kokoro/cloud TTS</text></g>
+<g fill="none" stroke="#50705b" stroke-width="2" marker-end="url(#barr)"><path d="M360 111V84"/><path d="M360 181V208"/></g><text x="360" y="304" text-anchor="middle" fill="#607064" font-family="system-ui,sans-serif" font-size="12">Cross-cutting concerns: validated settings · observability · security</text>
+</svg>
+<figcaption>Figure 2. Proposed migration boundary. Pipecat-specific types stay at the orchestration and adapter edges; application contracts do not depend on frame classes.</figcaption>
+</figure>
+<h3>8.1 What a provider plug-in must satisfy</h3>
+<p>To remain extensible, the application needs contracts based on behaviour, not brand names. Where Pipecat already provides suitable frame or service interfaces, I would use them at its boundary instead of rebuilding a second realtime framework. Portable domain interfaces should avoid importing Pipecat-specific classes.</p>
+<div class="tablewrap"><table><thead><tr><th>Adapter boundary</th><th>Behavioural contract</th><th>Compatibility checks when swapping</th></tr></thead><tbody>
+<tr><td>STT</td><td>Consume audio and produce recognised text with turn semantics</td><td>Sampling rate and channels, partial/final results, languages, endpointing, cancellation, confidence availability</td></tr>
+<tr><td>LLM</td><td>Consume conversation context; emit usable text or structured tool requests</td><td>Message roles, context limits, streaming and tool support, thinking separation, cancellation and deadlines</td></tr>
+<tr><td>TTS</td><td>Consume speakable text and emit audio</td><td>Voice/language support, audio format and rate, chunking, pronunciation, cancellation and playback buffering</td></tr>
+<tr><td>Transport</td><td>Receive and transmit audio plus session events</td><td>Codecs, timing, connection lifecycle, auth, network traversal, reconnect semantics</td></tr>
+<tr><td>Orchestrator</td><td>Own realtime turn coordination and session lifecycle</td><td>Context updates, interruption semantics, error propagation, model/tool cancellation, client compatibility</td></tr>
+</tbody></table></div>
+<p>As a future configuration convention, the composition root could select adapters using provider identifiers in addition to model names. For example:</p>
+<pre><code># Proposed configuration extension — not required by today's bot.py
+VOICE_FRAMEWORK=pipecat
+STT_PROVIDER=mlx_whisper
+WHISPER_MODEL=mlx-community/whisper-large-v3-turbo-q4
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=qwen3:8b
+OLLAMA_BASE_URL=http://localhost:11434/v1
+TTS_PROVIDER=kokoro
+KOKORO_VOICE_ID=bf_emma
+TRANSPORT_PROVIDER=small_webrtc</code></pre>
+<p>The existing four settings remain the working baseline. The additional selectors would only become functional after implementing and validating adapter factories. A configured provider must be explicitly supported; an unknown name, incompatible checkpoint, or missing required capability should fail at startup. Credentials for an optional hosted provider belong to its settings, rather than being scattered across application modules.</p>
+<h3>8.2 Replacement scenarios: what actually changes?</h3>
+<div class="tablewrap"><table><thead><tr><th>Illustrative change</th><th>Expected change scope</th><th>Release verification</th></tr></thead><tbody>
+<tr><td>Qwen3 8B → Qwen3 4B</td><td>Acquire compatible weights; change model setting; retain Ollama adapter</td><td>Prompt adherence, tool support, latency and memory regression</td></tr>
+<tr><td>MLX Whisper → Faster-Whisper or Deepgram</td><td>Replace STT adapter, dependencies and corresponding settings; revisit endpointing; preserve downstream context contract</td><td>Audio and transcript contract, WER, interruptions, network/privacy where relevant</td></tr>
+<tr><td>Kokoro → Piper or Cartesia</td><td>Replace TTS adapter, voice configuration and audio normalisation if needed</td><td>Voice intelligibility, synthesis latency, audible cancellation, terms and cost</td></tr>
+<tr><td>Pipecat → LiveKit Agents</td><td>Replace orchestration and framework service bindings; review client/transport and session lifecycle</td><td>All end-to-end interaction and failure tests; reuse portable tool and policy tests</td></tr>
+</tbody></table></div>
+<p>A direct speech-to-speech model is a larger architectural change because it can combine recognition, reasoning and synthesis into a single service. It may suit the product, but the three-stage cascade contracts cannot simply be assumed to translate. It would need a separate orchestration strategy and its own evaluation plan. This is the practical limit of claiming that the design can integrate “any model”.</p>
+<h3>8.3 Proposed production foundation</h3>
+<pre><code>server/
+├── bot.py                         # Thin executable entry point
+├── pyproject.toml
+├── uv.lock
+├── .env.example
+├── app/
+│   ├── config/
+│   │   └── settings.py
+│   ├── core/
+│   │   ├── models.py
+│   │   └── exceptions.py
+│   ├── prompts/
+│   │   └── assistant.txt
+│   ├── orchestration/
+│   │   └── pipecat/
+│   │       ├── pipeline.py
+│   │       └── events.py
+│   ├── providers/
+│   │   └── pipecat/
+│   │       ├── stt.py
+│   │       ├── llm.py
+│   │       └── tts.py
+│   └── observability/
+│       ├── logging.py
+│       └── metrics.py
+├── tests/
+│   ├── unit/
+│   └── integration/
+└── evals/</code></pre>
+<p>This is a proposed layout, not the observed repository. Package initialisation files can be added as appropriate. Extract configuration and service construction first; create domain modules when actual domain logic appears. Factories returning Pipecat service objects are still framework-dependent, which is why they reside in the adapter boundary. Avoid designing a universal realtime abstraction before a second implementation proves which contracts are stable.</p>
+<h3>8.4 Typed settings and reliable precedence</h3>
+<p>The current bot loads dotenv with <code>override=True</code> and reads settings with <code>os.getenv</code>. Missing variables can therefore propagate into model initialisation, and dotenv values can overwrite deployment-provided values. A typed settings object creates an explicit failure boundary. For example, after <code>uv add pydantic-settings</code> in <code>server/</code>, define the following illustrative foundation in <code>app/config/settings.py</code>:</p>
+<pre><code>from pathlib import Path
+from typing import Annotated
+
+from pydantic import AnyHttpUrl, StringConstraints
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SERVER_DIR = Path(__file__).resolve().parents[2]
+NonBlank = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1)
+]
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=SERVER_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+    whisper_model: NonBlank
+    ollama_model: NonBlank
+    ollama_base_url: AnyHttpUrl
+    kokoro_voice_id: NonBlank
+    log_level: str = "INFO"
+
+settings = Settings()</code></pre>
+<p>Remove the old dotenv override when adopting this design. Pass <code>str(settings.ollama_base_url)</code> to the SDK if it expects a string. Validate known provider combinations, connectivity and model availability during startup or readiness, independently of syntactic settings validation. Unit tests should create settings in controlled environments; avoid importing an object that validates at module import in tests unless the environment is deliberately configured.</p>
+<div class="tablewrap"><table><thead><tr><th>SDLC phase</th><th>Voice agent decisions / evidence</th></tr></thead><tbody>
+<tr><td>Requirements</td><td>Local cost constraint, spoken interaction, response quality, privacy and measurable latency.</td></tr>
+<tr><td>Analysis</td><td>Framework and provider trade-offs, supported model formats, compute envelope and licensing.</td></tr>
+<tr><td>Design</td><td>Composable cascade, session boundaries, failure policy, provider adapters, application security boundaries.</td></tr>
+<tr><td>Implementation</td><td>Scaffold, locked dependencies, validated configuration, prompt and lifecycle handlers.</td></tr>
+<tr><td>Verification</td><td>Import checks, smoke session, deterministic unit tests, real-audio regression and performance testing.</td></tr>
+<tr><td>Release / operations</td><td>Versioned assets, CI, secure deployment, monitoring, incident handling, rollbacks.</td></tr>
+<tr><td>Evolution</td><td>Evidence-based model swaps, RAG, tool calling, alternate framework or runtime when justified.</td></tr>
+</tbody></table></div>
+</section>
+<section id="examples">
+<h2><span class="num">09 / Applied concepts</span>Conversation, retrieval and tool use</h2>
+<p>Consider the user saying: “What is the status of shipment S-104?” STT may confuse the shipment identifier with another number. A reliable agent should read back or clarify ambiguous identifiers rather than silently performing an incorrect lookup. For read-only actions, a validated tool can query a trusted shipping system; the LLM then translates the structured result into a concise spoken response. This is an illustrative future domain, not an implemented integration.</p>
+<figure class="diagram">
+<svg viewBox="0 0 720 215" role="img" aria-labelledby="tool-title tool-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="tool-title">Controlled agent tool execution</title><desc id="tool-desc">The model proposes a structured tool call; an application boundary authenticates, validates and authorises; a business API executes; the verified result is returned to the model.</desc>
+<defs><marker id="tarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#50705b"/></marker></defs>
+<g fill="#fff" stroke="#a0aa9a"><rect x="15" y="18" width="185" height="64" rx="4"/><rect x="265" y="18" width="190" height="64" rx="4" fill="#e4ebe1"/><rect x="520" y="18" width="185" height="64" rx="4"/><rect x="265" y="130" width="190" height="60" rx="4"/></g>
+<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#263b30" font-size="15" font-weight="650"><text x="107" y="43">LLM proposes</text><text x="360" y="43">Policy gateway</text><text x="612" y="43">Business API</text><text x="360" y="155">Verified result</text></g>
+<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#607064" font-size="12"><text x="107" y="62">Tool name + arguments</text><text x="360" y="62">Auth · schema · authority</text><text x="612" y="62">Read or approved write</text><text x="360" y="173">Status · evidence · errors</text></g>
+<g fill="none" stroke="#50705b" stroke-width="2" marker-end="url(#tarr)"><path d="M200 50H265"/><path d="M455 50H520"/><path d="M612 82V160H455"/><path d="M265 160H107V82"/></g>
+</svg>
+<figcaption>Figure 3. The model proposes an operation; authority belongs to the application. Example policy checks are required before executing any state-changing tool.</figcaption>
+</figure>
+<ul>
+<li><strong>Tool calls:</strong> define a narrow schema such as <code>get_shipment_status(shipment_id)</code>. Do not grant the model arbitrary REST URLs or shell access. Authenticate the session and enforce resource-level authorisation.</li>
+<li><strong>RAG:</strong> index operating procedures or product data with an embedding model such as the installed <code>all-minilm</code>. Retrieve only authorised passages, record document versions, and require grounded responses. Embeddings do not replace the conversational LLM.</li>
+<li><strong>Memory:</strong> distinguish per-session working context from persistent memory. Summarise or truncate long histories within a token and privacy budget; an interrupted response should not become an unqualified memory of what the user heard.</li>
+<li><strong>IoT and DLT:</strong> a voice assistant could report sensor measurements or retrieve an existing transaction receipt. Actual device commands or smart contract writes require explicit authorisation, validation, confirmation, signing and idempotency controls outside the LLM. A fabricated natural-language success message is not a transaction receipt.</li>
+</ul>
+<p>Suppose the user says “Cancel that” while a shipment update is in progress. Speech interruption is not equivalent to transaction rollback. Track whether an operation has not started, is pending, has committed, or has failed. Cancel or reconcile according to the authoritative backend state; never blindly retry a non-idempotent write.</p>
+</section>
+<section id="failures">
+<h2><span class="num">10 / Failure engineering</span>Troubleshooting and failure modes</h2>
+<h3>10.1 Observed dependency failure</h3>
+<p>My first service-import check failed before I could even test the conversation. The Pipecat 1.18.0 / Python 3.12.13 log showed:</p>
+<pre><code>ModuleNotFoundError: No module named 'mlx_whisper'
+ImportError: Missing module: No module named 'mlx_whisper'</code></pre>
+<p>The traceback pointed directly to the missing dependency inside <code>server/.venv</code> and recommended the MLX-specific extra. The problem was the Python environment, not Whisper’s recognition quality. When I attempted the installation, I added an unnecessary trailing dot and encountered another error:</p>
+<pre><code>uv add "pipecat-ai[mlx-whisper]" .
+
+error: Requirement name `voice-agent` matches project name
+`voice-agent`, but self-dependencies are not permitted ...</code></pre>
+<p>The trailing <code>.</code> is parsed as another dependency referencing the current project. It does not mean “install in this directory” when used with <code>uv add</code>. The corrected command, run from <code>server/</code>, is:</p>
+<pre><code>uv add "pipecat-ai[mlx-whisper]"</code></pre>
+<p>After resolving this dependency, use the import check in section 6. Other platforms need the supported non-MLX backend, not the Apple-specific extra.<sup><a href="#r10">[10]</a></sup></p>
+<h3>10.2 Observed model / backend mismatch</h3>
+<p>Another issue was easy to miss: my earlier code used <code>WhisperSTTServiceMLX</code> with the default identifier <code>Systran/faster-distil-whisper-medium.en</code>, intended for a different runtime format. I changed the configuration to an MLX-compatible quantised checkpoint<sup><a href="#r18">[18]</a></sup>, explicitly supplied the Ollama endpoint and set Kokoro to British English. After those adjustments, I was able to run the agent successfully. The lesson for me was that model names, runtime implementations and SDK versions need to be considered together. The run establishes compatibility, not an isolated performance gain from each change.</p>
+<h3>10.3 Operational failure catalogue</h3>
+<div class="tablewrap"><table><thead><tr><th>Symptom / failure</th><th>Diagnosis</th><th>Prevention / response</th></tr></thead><tbody>
+<tr><td>Incorrect import or constructor</td><td>Version mismatch, wrong environment, old snippet</td><td>Print installed version; inspect Context Hub and actual signatures; lock and test.</td></tr>
+<tr><td>Ollama connection refused or model unavailable</td><td>Process stopped, wrong port, missing tag</td><td>Check loopback service and <code>ollama list</code>; startup readiness, bounded retries and a clear failure indication.</td></tr>
+<tr><td>No microphone or silent response</td><td>Permissions, transport negotiation, sample rate / audio device, absent TTS output</td><td>Test input and output separately; check browser permission, WebRTC connection and frame traces.</td></tr>
+<tr><td>Agent cuts the user off</td><td>Endpointing too aggressive, hesitation, background noise</td><td>Use annotated pause cases; tune VAD and turn policy; clarify incomplete requests.</td></tr>
+<tr><td>False interruption or echo loop</td><td>Speaker audio reaches microphone; VAD misclassifies sound</td><td>Test echo cancellation, headphones and noisy environments; adjust turn strategy.</td></tr>
+<tr><td>Slow first response / stuttering</td><td>Cold model load, thinking tokens, STT segmentation, TTS or playback buffers</td><td>Warm models, instrument stage timing, keep responses concise, bound queues and benchmark smaller models.</td></tr>
+<tr><td>Hallucinated words during silence</td><td>STT decodes non-speech audio</td><td>Use silence/no-speech filtering, noise tests and confidence-aware clarification.</td></tr>
+<tr><td>Stale speech after barge-in</td><td>Uncancelled LLM, TTS or buffered playback</td><td>Propagate cancellation; discard stale turn output and test audible cutoff.</td></tr>
+<tr><td>Duplicate greeting or leaked session</td><td>Reconnect event replay; incomplete cancellation</td><td>Greeting guard, session identity and idempotent cleanup.</td></tr>
+<tr><td>Context grows; memory pressure</td><td>Long sessions, excessive KV cache, concurrent inference</td><td>Token budgets, bounded queues, resource limits and soak tests.</td></tr>
+<tr><td>Tool outage, timeout, duplicate side effect</td><td>Remote dependency uncertainty</td><td>Validate arguments, use deadlines and idempotency keys; reconcile before retrying writes.</td></tr>
+<tr><td>Prompt injection or data leakage</td><td>Untrusted transcript / retrieved document treated as authority</td><td>Policy enforcement outside LLM, scoped permissions, redaction and adversarial evaluation.</td></tr>
+</tbody></table></div>
+<p><strong>Diagnostic order:</strong> verify environment → service reachability → model load → browser and audio transport → transcript → prompt/context and LLM output → TTS and playback. Isolate the first failing boundary instead of changing multiple providers simultaneously.</p>
+</section>
+<section id="evaluation">
+<h2><span class="num">11 / Verification</span>Testing and evaluation framework</h2>
+<p>Voice quality must be decomposed into measurable components and end-to-end outcomes. A successful import is a dependency smoke test; a successful chat is functional smoke evidence. Neither establishes repeatability, tail latency or failure recovery.</p>
+<h3>11.1 Latency model</h3>
+<p>Measure from the actual end of user speech to the first audible response, including client playback. A sequential approximation is:</p>
+<div class="equation" aria-label="Response latency equals endpointing plus remaining speech recognition plus language model first usable output plus text aggregation plus first synthesized audio plus transport and playback">T<sub>response</sub> ≈ T<sub>endpoint</sub> + T<sub>STT remainder</sub> + T<sub>LLM</sub> + T<sub>aggregation</sub> + T<sub>TTS</sub> + T<sub>playback</sub></div>
+<p>Streaming stages may overlap; do not add overlapping intervals twice. Use monotonic timestamps and correlate turn identifiers. Measure server-side first audio separately from browser playback. Latency is distributed rather than constant: record p50, p95 and sample counts, distinguish warm from cold runs and do not discard failed or timed-out turns.</p>
+<p>Pipecat documents a user-to-bot latency observer.<sup><a href="#r11">[11]</a></sup> Add it to the existing worker's observer list inside each session. The following is a proposed instrumentation excerpt, not part of the demonstrated baseline:</p>
+<pre><code>from pipecat.observers.user_bot_latency_observer import (
+    UserBotLatencyObserver,
+)
+
+latency_observer = UserBotLatencyObserver()
+
+@latency_observer.event_handler("on_latency_measured")
+async def on_latency_measured(observer, latency_seconds):
+    logger.info("User-to-agent latency: {:.3f}s", latency_seconds)
+
+# In PipelineWorker(...):
+# observers=[latency_observer]</code></pre>
+<p>Verify the API against the locked version before applying. Observer timing is a framework measurement; browser playout needs separate instrumentation. For production, emit distributions and stage-specific metrics rather than relying solely on logs.</p>
+<h3>11.2 Proposed initial acceptance criteria</h3>
+<div class="tablewrap"><table><thead><tr><th>Metric</th><th>Initial engineering target</th><th>Method</th></tr></thead><tbody>
+<tr><td>End-of-turn to first audible response</td><td>p50 &lt; 1 s; p95 &lt; 2 s</td><td>Warm single-user runs with audio timestamps; report cold runs separately</td></tr>
+<tr><td>Barge-in cutoff</td><td>p95 &lt; 300 ms</td><td>Time from user speech onset to cessation of stale audible output</td></tr>
+<tr><td>STT word error rate</td><td>&lt; 10% on a defined clean-English corpus</td><td>Reference transcripts; report noise, accents, identifiers separately</td></tr>
+<tr><td>Routine task success</td><td>&gt; 95% on a predefined case suite</td><td>Ground-truth intent and task outcomes, not style alone</td></tr>
+<tr><td>Session isolation</td><td>Zero cross-session context leaks in suite</td><td>Distinct secret canaries and concurrent/reconnected sessions</td></tr>
+<tr><td>Resource stability</td><td>30–60 minute soak without sustained unbounded growth</td><td>Memory pressure, queue sizes, session counts and latency drift</td></tr>
+</tbody></table></div>
+<p>These are proposed pilot targets, not actual results or universal industry standards. An offline Whisper cascade may not reach the latency budget without tuning or a different ASR backend. Revise targets explicitly for the product and hardware. WER is (substitutions + deletions + insertions) / reference words; it can exceed 100%. Test entity accuracy separately because a single wrong digit can be more consequential than several filler words.</p>
+<h3>11.3 First end-to-end testing milestone</h3>
+<p>My next planned implementation is an automated end-to-end test of the working baseline. I would begin with a fixed, consented or synthetic audio fixture containing a simple question, pass it through the actual voice pipeline, and check that recognition produces the expected intent, the conversational response is acceptable and a valid spoken audio response is produced. A separate browser-level test should exercise the real client connection and observable playback; a server audio-fixture test alone does not prove the complete browser experience.</p>
+<p>The first suite should include the normal conversation, a follow-up requiring context, interruption during playback and a simulated Ollama outage. Record the expected outcome, observed outcome, model/runtime versions and stage timings for each case. Use deterministic assertions for transport and audio validity, semantic or task-specific checks for variable LLM text, and separate a failed assertion from infrastructure failure. These are planned tests, not results. Once implemented, the suite and reproducible evidence will be the next portfolio milestone.</p>
+<h3>11.4 Test pyramid and regression cases</h3>
+<div class="tablewrap"><table><thead><tr><th>Test level</th><th>Cases and pass conditions</th></tr></thead><tbody>
+<tr><td>Unit</td><td>Required environment variables; URL/type validation; prompt rendering; policy-denied tools; idempotency; greeting guard. Mock inference.</td></tr>
+<tr><td>Integration</td><td>Bootstrap real adapter with known model; validate reachable Ollama; run known audio and compare transcript; generate valid audio; simulate service disconnect.</td></tr>
+<tr><td>Conversation regression</td><td>Greeting once; follow-up question uses correct history; interruption stops stale audio; long pause is not prematurely finalised; silent input does not invent a turn.</td></tr>
+<tr><td>Quality evaluation</td><td>Fixed spoken corpus across accents/noise; numeric entity accuracy; concise grounded responses; pronunciation and listener-rated naturalness.</td></tr>
+<tr><td>Security / reliability</td><td>Unauthorised session rejected; malicious tool arguments denied; cross-session isolation; process cancellation, bounded retry, timeout and reconnect.</td></tr>
+<tr><td>Performance</td><td>Warm/cold baseline; compare Qwen3 8B with smaller model; test context sizes; repeated sessions; sustained memory pressure and concurrency admission.</td></tr>
+</tbody></table></div>
+<pre><code># Proposed development dependencies in server/
+uv add --dev pytest pytest-asyncio ruff
+
+# Once test cases are implemented:
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest</code></pre>
+<p>Automate deterministic unit tests on every commit. Keep live-model evaluation as a separately labelled job with versioned recordings, transcripts, prompts and model hashes. A model-based judge may support qualitative scoring, but review a sample against human labels and ground truth; even a local judge can be systematically wrong. Pipecat's evaluation ecosystem can be explored for audio/session replay, subject to dependency and API verification. Native Apple Silicon integration tests require the appropriate runner; general business logic can run in Linux CI.</p>
+</section>
+<section id="case-study">
+<h2><span class="num">12 / Case study</span>From scaffold to first conversation</h2>
+<p>Looking back, the most useful part of this implementation was working through the gap between a documented quickstart and a local environment. Each decision and correction below contributed to the baseline I can now extend.</p>
+<div class="tablewrap"><table><thead><tr><th>Milestone</th><th>Actual project evidence</th><th>Engineering lesson</th></tr></thead><tbody>
+<tr><td>Initial choice</td><td>Pipecat explored against cloud and local alternatives.</td><td>Separate framework cost from model-service cost.</td></tr>
+<tr><td>Project initialise</td><td>uv root project, then <code>pipecat init .</code> with coding-agent guidance and local scaffold.</td><td>Scaffolding is distinct from dependency management.</td></tr>
+<tr><td>Directory verification</td><td>Server-specific manifest, lock, environment, bot and dotenv files; no cloud deployment files.</td><td>Template-dependent files are not missing requirements by default.</td></tr>
+<tr><td>Context Hub</td><td><code>pipecat context-hub install</code> completed.</td><td>Version-aware references reduce stale API suggestions.</td></tr>
+<tr><td>Import failure</td><td>Missing <code>mlx_whisper</code>; subsequent uv self-dependency error.</td><td>Read the failing boundary and exact command semantics.</td></tr>
+<tr><td>Model compatibility</td><td>Updated bot selected MLX checkpoint, Ollama URL and British English synthesis.</td><td>Model tag and runtime format are coupled; verify actual SDK names.</td></tr>
+<tr><td>Functional baseline</td><td>I ran the agent locally and it worked well.</td><td>Preserve the working configuration before optimisation or refactoring.</td></tr>
+</tbody></table></div>
+<p>The two versions of the bot also passed a Python syntax check. My meaningful evidence at this stage, however, is the working local conversation. I have not yet recorded latency distributions, WER measurements or automated regression results. I would not use one successful run to assert that the stack outperforms its alternatives, or that it is ready for production. I want to preserve this baseline and establish those measurements before introducing further complexity.</p>
+</section>
+<section id="roadmap">
+<h2><span class="num">13 / Operational maturity</span>Production hardening roadmap</h2>
+<h3>Phase 1 — Preserve the working baseline</h3>
+<p>Record the Python and Pipecat versions, package lockfile, exact model identifiers and runtime versions. Track source, prompt, <code>.env.example</code> and lockfile; keep private settings, virtual environments, caches, raw recordings and transcripts out of Git. Review the repository state before creating a checkpoint. Example ignore rules:</p>
+<pre><code>.env
+.env.*
+!.env.example
+.venv/
+.ruff_cache/
+__pycache__/
+.pytest_cache/
+logs/
+recordings/
+transcripts/</code></pre>
+<pre><code># From the repository root, after checking the ignore rules
+git status
+git check-ignore server/.env
+git add server/bot.py server/pyproject.toml server/uv.lock \
+    server/.env.example .gitignore
+git diff --cached
+git commit -m "Checkpoint working local voice agent"
+git switch -c feature/production-foundation</code></pre>
+<p>Review any other previously staged changes before committing; initialise Git only if necessary. Do not commit model binaries or secrets. The recommended next milestone is <strong>Production Foundation v0.2.0</strong>.</p>
+<h3>Phase 2 — Configuration, architecture and telemetry</h3>
+<ul>
+<li>Introduce validated settings and explicit readiness checks; extract the prompt and factories while retaining the known-working pipeline order and runner lifecycle.</li>
+<li>Use session and turn IDs, structured logs, latency observer and per-service timing. Avoid logging raw audio, transcripts or full prompt context by default.</li>
+<li>Add pipeline error handling and distinguish transient failures from fatal configuration or model errors. Use the worker's error/lifecycle events available in the installed version.<sup><a href="#r12">[12]</a></sup></li>
+<li>Enforce bounded inference and tool deadlines, queue limits, idle timeout, idempotent greeting and teardown. Retry only safe operations within a turn deadline; use backoff for transient outages. Notify the user through a verified fallback or client error event if synthesis is unavailable.</li>
+</ul>
+<h3>Phase 3 — Regression and capacity</h3>
+<p>Automate section 11 tests and establish the actual single-session latency and accuracy distributions. Compare model variants using the same corpus, voice, hardware and warm-up conditions. Explore staged model loading, context budgeting, Qwen thinking behaviour and smaller models only after instrumentation exists. Measure admission capacity before accepting overlapping sessions. Define the performance and quality thresholds that block a release.</p>
+<h3>Phase 4 — Secure agent capabilities and user experience</h3>
+<p>Introduce authenticated sessions, scoped tool permissions, structured tool schemas, prompt-injection resistance, explicit confirmation for consequential changes, data retention and deletion policies, and a clear microphone/recording state. If RAG is added, authorise retrieval per session and maintain source provenance. Keep tool and policy code independent from the voice framework. Add a frontend when the interaction contract stabilises, then evaluate real user dialogue flows rather than demo scripts alone.</p>
+<h3>Phase 5 — Production deployment and resilience</h3>
+<p>For a small controlled local installation, native macOS execution may be sufficient. For remote, always-on operation, choose a supported platform and transport intentionally. The MLX adapter needs Apple Silicon with macOS; a conventional Linux Docker container on a Mac does not give that adapter native macOS GPU access. Select a Linux-compatible STT/runtime combination or host MLX behind a separately managed service. Managed Daily/LiveKit or self-hosted WebRTC must be assessed for TURN, firewall/NAT traversal, concurrent connections and operating cost.<sup><a href="#r13">[13]</a></sup></p>
+<p>Use TLS, authenticated connection setup, resource quotas, separate readiness and liveness, protected metrics, dependency vulnerability review, model asset provenance, a rollback plan and a supervised process. Do not publish the unrestricted Ollama endpoint. Enable recording only with a clear purpose, appropriate permission and retention controls. If voice data leaves the machine, update data-flow and privacy analysis before deployment. A failover model or managed API is not a transparent substitute: verify quality, cost and privacy first.</p>
+<div class="tablewrap"><table><thead><tr><th>Release gate</th><th>Evidence required</th><th>Status</th></tr></thead><tbody>
+<tr><td>Working local MVP</td><td>Correct dependencies and complete spoken conversation</td><td>Reported complete</td></tr>
+<tr><td>Reproducible foundation</td><td>Git checkpoint, locked environment, validated settings and clean tests</td><td>Proposed next</td></tr>
+<tr><td>Interaction quality</td><td>Latency/accuracy distributions; interruptions, pauses and noise regression</td><td>Not measured</td></tr>
+<tr><td>Reliable operation</td><td>Timeout/retry/cleanup tests, soak and capacity data</td><td>Not measured</td></tr>
+<tr><td>Secure deployment</td><td>Auth, least privilege, data protection, network and operational review</td><td>Not implemented in baseline</td></tr>
+</tbody></table></div>
+</section>
+<section id="memory-map">
+<h2><span class="num">14 / Quick reference</span>One-page memory map</h2>
+<div class="memory">
+<h3>Think in five boundaries</h3>
+<p><strong>Transport → recognition → reasoning → synthesis → playback.</strong> Turn management and context govern the transitions; cancellation flows through the whole conversation, not only the speaker.</p>
+<div class="tablewrap"><table><thead><tr><th>Boundary</th><th>Current choice</th><th>Key risk / question</th></tr></thead><tbody>
+<tr><td>Orchestration</td><td>Pipecat / workers / frames</td><td>Who owns session state and cancellation?</td></tr>
+<tr><td>Audio transport</td><td>SmallWebRTC</td><td>Can audio and control events round-trip?</td></tr>
+<tr><td>Speech input</td><td>Silero + MLX Whisper turbo Q4</td><td>Is the turn complete and the transcript correct?</td></tr>
+<tr><td>Reasoning</td><td>Ollama + Qwen3 8B</td><td>Is the first usable output fast, grounded and permitted?</td></tr>
+<tr><td>Speech output</td><td>Kokoro, bf_emma, EN_GB</td><td>Is speech clear, timely, and interruptible?</td></tr>
+</tbody></table></div>
+<h3>Remember the implementation rules</h3>
+<ul>
+<li><code>uv init</code> creates a Python project; <code>pipecat init .</code> scaffolds inside the current directory; Context Hub informs development.</li>
+<li>Run from <code>server/</code>. Use <code>uv add "pipecat-ai[mlx-whisper]"</code> without the extra dot. Lock dependencies and use the correct model format.</li>
+<li>Pipecat is not a model. Ollama is not Qwen3. VAD is not semantic endpointing. TTS audio generation is not client playback.</li>
+<li>Model swap → compatible settings; provider swap → adapter and contract tests; framework swap → orchestration migration with the application core preserved.</li>
+<li>Measure p50/p95 latency, WER, task success and interruption cutoff; then optimise the measured bottleneck.</li>
+<li>Protect business authority and user data outside the LLM. A successful local demonstration is the beginning of production engineering, not its completion.</li>
+</ul>
+<p><strong>Next action:</strong> version the working baseline, extract settings/factories, add session-aware observability, implement regression cases and benchmark before changing models or framework.</p>
+</div>
+</section>
+<section id="discussion">
+<h2><span class="num">15 / Engineering review</span>Key discussion points</h2>
+<ol>
+<li>What latency is caused by endpointing rather than LLM inference, and how is that contribution isolated experimentally?</li>
+<li>When would fully streaming STT outperform the current segment-oriented Whisper design in the target domain?</li>
+<li>What changes remain local when a provider is replaced, and what changes when the entire orchestration framework is replaced?</li>
+<li>How can cancelled speech, generated text and committed external actions remain consistent after an interruption?</li>
+<li>What hardware and deployment evidence is necessary before promising concurrent sessions?</li>
+<li>How are model versions, prompts and evaluation corpora tracked to make a release reproducible?</li>
+<li>Which information must the agent obtain from an authoritative API rather than generate from its model, and how is tool authority enforced?</li>
+<li>What trade-offs would justify cloud services despite the local-first design goal, and how would operating costs and data flows be reassessed?</li>
+</ol>
+</section>
+<section id="conclusion">
+<h2><span class="num">16 / Conclusion</span>Conclusion</h2>
+<p>I started by asking which voice-agent tools were free and which would run on my Mac. The project has helped me appreciate a more important distinction: selecting a good combination of tools is different from designing an application that can evolve when those tools change. Pipecat, MLX Whisper, Ollama and Kokoro gave me a working starting point without mandatory paid inference APIs. They are not the boundaries of the application I want to build.</p>
+<p>My immediate focus is not finding another model simply because one exists. It is to make the baseline reproducible, isolate provider-specific code, measure conversational quality and test how the system behaves when something goes wrong. Once those foundations are in place, I can make the next architectural decision with evidence rather than guesswork.</p>
+</section>
+<section id="references">
+<h2>Technical references</h2>
+<p class="small">Official documentation and project repositories consulted for API and design details. Online documentation may evolve; the project baseline remains Pipecat 1.18.0, and installed-version signatures should take precedence when applying snippets.</p>
+<ol class="refs">
+<li id="r1"><a href="https://github.com/pipecat-ai/pipecat">Pipecat — framework repository</a>.</li>
+<li id="r2"><a href="https://docs.livekit.io/agents/">LiveKit Agents — framework documentation</a>.</li>
+<li id="r3"><a href="https://github.com/ml-explore/mlx">MLX — Apple Silicon array framework</a>.</li>
+<li id="r4"><a href="https://ollama.com/blog/thinking">Ollama — thinking controls</a>; <a href="https://ollama.com/library/qwen3">Qwen3 model catalogue</a>.</li>
+<li id="r5"><a href="https://docs.pipecat.ai/pipecat/get-started/quickstart">Pipecat quickstart</a>; <a href="https://github.com/pipecat-ai/docs/blob/main/api-reference/cli/init.mdx">CLI initialisation reference</a>.</li>
+<li id="r6"><a href="https://github.com/pipecat-ai/pipecat-context-hub/blob/main/docs/setup/README.md">Pipecat Context Hub — client setup</a>.</li>
+<li id="r7"><a href="https://docs.astral.sh/uv/concepts/projects/sync/">uv — locking and syncing</a>.</li>
+<li id="r8"><a href="https://docs.ollama.com/api/openai-compatibility">Ollama — OpenAI-compatible API</a>.</li>
+<li id="r9"><a href="https://docs.pipecat.ai/api-reference/server/services/llm/ollama">Pipecat — Ollama adapter</a>; <a href="https://docs.pipecat.ai/api-reference/server/services/tts/kokoro">Kokoro adapter</a>.</li>
+<li id="r10"><a href="https://docs.pipecat.ai/api-reference/server/services/stt/whisper">Pipecat — Whisper and MLX Whisper adapters</a>.</li>
+<li id="r11"><a href="https://docs.pipecat.ai/api-reference/server/utilities/observers/user-bot-latency-observer">Pipecat — user-bot latency observer</a>.</li>
+<li id="r12"><a href="https://reference-server.pipecat.ai/en/latest/api/pipecat.pipeline.worker.html">Pipecat — PipelineWorker API</a>.</li>
+<li id="r13"><a href="https://docs.pipecat.ai/client/concepts/choosing-a-transport">Pipecat — choosing a transport</a>.</li>
+<li id="r14"><a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph — workflow orchestration overview</a>.</li>
+<li id="r15"><a href="https://github.com/SYSTRAN/faster-whisper">Faster-Whisper</a>; <a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>.</li>
+<li id="r16"><a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a>; <a href="https://docs.vllm.ai/en/latest/">vLLM</a>.</li>
+<li id="r17"><a href="https://github.com/OHF-Voice/piper1-gpl">Piper — local TTS engine</a>.</li>
+<li id="r18"><a href="https://huggingface.co/mlx-community/whisper-large-v3-turbo-q4">MLX community — selected Whisper checkpoint</a>.</li>
+</ol>
+<p class="small">Project evidence: my development notes and environment configuration, original and updated bot.py, terminal error messages, model inventory and local execution. Proposed components and acceptance targets are distinguished from completed work.</p>
+</section>
+<footer>Voice-Agent · Engineering portfolio · December 2026</footer>
+</main></body></html>
