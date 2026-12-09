@@ -80,6 +80,8 @@ Every bot exposes an async `bot(runner_args)` entry point that the dev runner di
 
 > If the user already has an app, do **not** re-scaffold — read their existing structure and follow it.
 
+In this repository, the Pipecat implementation is `server/runtimes/pipecat/agent.py` and the LiveKit implementation is `server/runtimes/livekit/agent.py`. `server/bot.py` is a compatibility launcher; make runtime changes in the corresponding module under `server/runtimes/`.
+
 ---
 
 ## 2. Choosing transport & services

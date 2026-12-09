@@ -46,13 +46,49 @@ ollama pull qwen3:8b
 ollama list
 ```
 
-Then, from `server/`, start the bot:
+Then, from `server/`, start the Pipecat runtime:
 
 ```bash
-uv run bot.py
+uv run python -m runtimes.pipecat.agent
 ```
 
-Open the local browser URL printed by the runner, allow microphone access, and try a short conversation. Keep the bot bound to localhost; this development setup is not intended for public exposure.
+The existing `uv run bot.py` command remains as a compatibility launcher.
+In another terminal on macOS, open the Pipecat browser client:
+
+```bash
+open http://localhost:7860/client/
+```
+
+Allow microphone access and try a short conversation. Keep the bot bound to
+localhost; this development setup is not intended for public exposure.
+
+## Optional LiveKit runtime
+
+The repository also includes a separate LiveKit Agents runtime. It shares the
+assistant instructions with the Pipecat runtime, but uses its own room/session
+lifecycle and LiveKit Inference models: Deepgram Flux STT, Gemma 4 LLM, and
+Deepgram Aura-2 TTS. This profile sends inference requests to hosted services;
+it does not use the local Whisper/Ollama/Kokoro stack.
+
+Create or link a LiveKit Cloud project, then add its URL, API key, and API secret
+to `server/.env`. Do not commit credentials. From `server/`, install the optional
+runtime dependencies and start the worker:
+
+```bash
+uv sync --locked --group livekit
+uv run --locked --group livekit python -m runtimes.livekit.agent dev
+```
+
+Open the project's LiveKit Agent Console (the dev runner prints its console
+link; alternatively, open [LiveKit Cloud](https://cloud.livekit.io/) and
+launch the console for your project) and start a session. The existing
+Pipecat Playground and its Playwright smoke test only exercise the Pipecat
+runtime; the LiveKit runtime currently uses the Agent Console for manual testing.
+LiveKit credentials and hosted inference are required for an actual session.
+The model choices can be changed with `LIVEKIT_STT_MODEL`, `LIVEKIT_LLM_MODEL`,
+`LIVEKIT_TTS_MODEL`, and `LIVEKIT_TTS_VOICE`. See the [LiveKit Inference
+documentation](https://docs.livekit.io/agents/models/inference/) and [Agent
+Console guide](https://docs.livekit.io/testing/agent-console/).
 
 ## Verify the setup
 
@@ -60,7 +96,7 @@ Run these from `server/`:
 
 ```bash
 # Check Python syntax
-uv run python -m compileall -q bot.py
+uv run python -m compileall -q bot.py runtimes voice_agent
 
 # Check that the selected Pipecat service integrations import
 uv run python -c "from pipecat.services.whisper.stt import WhisperSTTServiceMLX; from pipecat.services.ollama.llm import OLLamaLLMService; from pipecat.services.kokoro.tts import KokoroTTSService; print('Voice service imports OK')"
@@ -89,7 +125,11 @@ The import check verifies installed dependencies, not model downloads or audio. 
 voice-agent/
 ├── docs/Voice-Agent-Portfolio.html  # Technical portfolio case study
 ├── server/
-│   ├── bot.py                       # Runnable Pipecat voice agent
+│   ├── bot.py                       # Backwards-compatible Pipecat launcher
+│   ├── runtimes/
+│   │   ├── pipecat/agent.py         # Pipecat runtime
+│   │   └── livekit/agent.py         # Optional LiveKit runtime
+│   ├── voice_agent/prompts.py       # Shared assistant instructions
 │   ├── pyproject.toml               # App dependencies and Ruff config
 │   ├── uv.lock                      # Locked app dependencies
 │   └── .env.example                 # Local configuration template

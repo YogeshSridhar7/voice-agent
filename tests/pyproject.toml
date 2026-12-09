@@ -1,0 +1,19 @@
+[project]
+name = "voice-agent-black-box-tests"
+version = "0.1.0"
+description = "Browser-based voice-agent E2E tests; independent of the server."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "pytest-playwright>=0.7,<1",
+    "pytest-html>=4,<5",
+    "faster-whisper>=1.1,<2",
+    "av>=11,<19",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["e2e"]
+addopts = "-ra"
