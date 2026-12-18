@@ -5957,6 +5957,7 @@ name = "voice-agent"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "livekit-api" },
     { name = "pipecat-ai", extra = ["evals", "kokoro", "mlx-whisper", "runner", "webrtc", "whisper"] },
 ]
 
@@ -5973,7 +5974,10 @@ livekit = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pipecat-ai", extras = ["evals", "kokoro", "mlx-whisper", "runner", "silero", "webrtc", "whisper"], specifier = "==1.18.0" }]
+requires-dist = [
+    { name = "livekit-api", specifier = ">=2,<3" },
+    { name = "pipecat-ai", extras = ["evals", "kokoro", "mlx-whisper", "runner", "silero", "webrtc", "whisper"], specifier = "==1.18.0" },
+]
 
 [package.metadata.requires-dev]
 dev = [

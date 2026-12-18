@@ -1,27 +1,27 @@
 # Voice Agent
 
-A local-first, real-time voice-agent prototype built with Python and Pipecat. It connects a browser microphone to a cascaded speech pipeline:
+A real-time voice-agent prototype built with Python and Pipecat. It connects a browser microphone to a cascaded speech pipeline:
 
-**SmallWebRTC -> Silero VAD and MLX Whisper -> Qwen3 through Ollama -> Kokoro text-to-speech -> browser audio**
+**SmallWebRTC -> Silero VAD and local MLX Whisper -> Gemma 4 through LiveKit Inference (default) or Qwen3 through Ollama -> local Kokoro text-to-speech -> browser audio**
 
-The project demonstrates local speech-to-text (STT), large language model (LLM) integration, text-to-speech (TTS), realtime WebRTC transport, and practical voice-AI quality engineering. It is a working prototype, not a production-ready service; latency, transcription accuracy, security, and concurrent capacity have not yet been formally benchmarked.
+The project demonstrates local speech-to-text (STT) and speech synthesis, configurable hosted or local LLM inference, realtime WebRTC transport, and practical voice-AI quality engineering. It is a working prototype, not a production-ready service; latency, transcription accuracy, security, and concurrent capacity have not yet been formally benchmarked.
 
 ## Project summary
 
-I built and locally ran this browser-based voice agent on Apple Silicon, integrating speech recognition, language-model inference, and speech synthesis as replaceable pipeline components. I also investigated dependency and model-format issues and documented the architecture, failure modes, and next verification steps.
+I built and locally ran this browser-based voice agent on Apple Silicon, integrating local speech recognition and synthesis with interchangeable LiveKit Inference and Ollama LLM providers. I also investigated dependency and model-format issues and documented the architecture, failure modes, and next verification steps.
 
-**Skills demonstrated:** Python 3.12, Pipecat, WebRTC, speech recognition, LLM integration, text-to-speech, Ollama, Qwen3, MLX Whisper, Kokoro, Silero VAD, local inference, dependency management with uv, technical documentation, and test planning.
+**Skills demonstrated:** Python 3.12, Pipecat, WebRTC, speech recognition, LLM integration, text-to-speech, LiveKit Inference, Gemma 4, Ollama, Qwen3, MLX Whisper, Kokoro, Silero VAD, dependency management with uv, technical documentation, and test planning.
 
-The integration and local conversation are implemented. The proposed regression suite and quantitative quality targets are future work, not reported results.
+The previous Pipecat conversation was exercised with Ollama. The selectable LiveKit Inference/Gemma profile is now implemented; a credentialed browser run and comparative performance results are still pending.
 
 ## Requirements
 
 - macOS on Apple Silicon for the MLX Whisper backend
 - Python 3.12 and [uv](https://docs.astral.sh/uv/)
-- [Ollama](https://ollama.com/) with the `qwen3:8b` model
+- A [LiveKit Cloud](https://cloud.livekit.io/) project with an API key and secret (default Pipecat LLM profile), or Ollama with `qwen3:8b` if using the local profile
 - A working microphone and browser with microphone access
 
-The first run may download model files and needs an internet connection. Ollama runs locally; no hosted inference API key is required for the configured stack.
+The first run may download local model files and needs internet access. The default Gemma 4 LLM is hosted by LiveKit Inference and requires LiveKit credentials; Ollama remains available as a local alternative.
 
 ## Run locally
 
@@ -33,20 +33,30 @@ uv sync --locked
 cp .env.example .env
 ```
 
-Review `server/.env` and set the model and voice values for your machine. Keep this local file private; it is git-ignored. In a separate terminal, start Ollama and make sure the configured model is available:
+Review `server/.env` and set the provider, model, and voice values. Keep this local file private; it is git-ignored. `LLM_PROVIDER=livekit` is the default and uses Gemma 4 through LiveKit Inference. Set the credentials in the same file:
+
+```bash
+LLM_PROVIDER=livekit
+LIVEKIT_LLM_MODEL=google/gemma-4-31b-it
+LIVEKIT_API_KEY=your_livekit_api_key
+LIVEKIT_API_SECRET=your_livekit_api_secret
+```
+
+To compare against the original local Ollama profile, change the settings in `server/.env` and ensure Ollama is running with the selected model:
+
+```bash
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=qwen3:8b
+OLLAMA_BASE_URL=http://localhost:11434/v1
+```
 
 ```bash
 ollama serve
-```
-
-If needed, open another terminal and download the model once:
-
-```bash
 ollama pull qwen3:8b
 ollama list
 ```
 
-Then, from `server/`, start the Pipecat runtime:
+Restart the Pipecat process after changing provider or model settings. Then, from `server/`, start the runtime:
 
 ```bash
 uv run python -m runtimes.pipecat.agent
@@ -68,7 +78,9 @@ The repository also includes a separate LiveKit Agents runtime. It shares the
 assistant instructions with the Pipecat runtime, but uses its own room/session
 lifecycle and LiveKit Inference models: Deepgram Flux STT, Gemma 4 LLM, and
 Deepgram Aura-2 TTS. This profile sends inference requests to hosted services;
-it does not use the local Whisper/Ollama/Kokoro stack.
+it uses a LiveKit-managed room/session. The Pipecat runtime can independently
+use LiveKit Inference for its LLM while retaining local Whisper STT and Kokoro
+TTS.
 
 Create or link a LiveKit Cloud project, then add its URL, API key, and API secret
 to `server/.env`. Do not commit credentials. From `server/`, install the optional
@@ -98,20 +110,14 @@ Run these from `server/`:
 # Check Python syntax
 uv run python -m compileall -q bot.py runtimes voice_agent
 
-# Check that the selected Pipecat service integrations import
-uv run python -c "from pipecat.services.whisper.stt import WhisperSTTServiceMLX; from pipecat.services.ollama.llm import OLLamaLLMService; from pipecat.services.kokoro.tts import KokoroTTSService; print('Voice service imports OK')"
-
-# Check local Ollama availability and model inventory
-curl -fsS http://localhost:11434/api/tags
-
-# Exercise the configured model directly
-ollama run qwen3:8b "Reply in one short sentence."
+# Check the selected Pipecat service integrations import
+uv run python -c "from livekit import api; from pipecat.services.whisper.stt import WhisperSTTServiceMLX; from pipecat.services.openai.llm import OpenAILLMService; from pipecat.services.ollama.llm import OLLamaLLMService; from pipecat.services.kokoro.tts import KokoroTTSService; print('Voice service imports OK')"
 
 # Run the configured linter
 uv run ruff check .
 ```
 
-The import check verifies installed dependencies, not model downloads or audio. `ollama run` verifies Ollama and Qwen3, not the complete Pipecat pipeline. The browser conversation is the end-to-end manual smoke test. There is not yet an automated conversation regression suite in this repository.
+The import check verifies installed dependencies, not hosted inference or audio. LiveKit credentials are required for an actual Gemma request; Ollama must be running to test the local profile. The browser conversation is the end-to-end manual smoke test. Performance comparisons should use the same fixture, prompt, STT and TTS, label the provider/model, and report hosted-vs-local path results rather than model-only claims.
 
 ## Documentation
 

@@ -6,9 +6,11 @@ change the production transport, or mock any of the agent's AI services.
 
 ## Requirements
 
-- macOS with Python 3.12, uv, and your existing running Pipecat + Ollama agent.
+- macOS with Python 3.12, uv, and your existing running Pipecat agent.
+- LiveKit Cloud API key and secret in `server/.env` when `LLM_PROVIDER=livekit`
+  (the default profile uses Gemma 4 through LiveKit Inference).
 - Internet access for the first dependency, Chromium, and evaluation transcriber
-  downloads. No paid service API keys are required.
+  downloads. Hosted inference may be subject to LiveKit project quotas and pricing.
 - An independent CPU-based Faster-Whisper evaluator (tiny.en by default); it
   transcribes the returned WebRTC audio **after** the browser test session ends.
 
@@ -97,7 +99,7 @@ instrumentation is injected before the browser page scripts load.
 
 ```bash
 VOICE_AGENT_URL=http://localhost:7860/client/ \
-TEST_MODEL_LABEL=qwen3:8b \
+TEST_MODEL_LABEL=livekit/google-gemma-4-31b-it \
 VOICE_TEST_TIMEOUT_MS=120000 \
 uv run pytest e2e/test_voice_conversation.py -v -s
 ```
@@ -140,18 +142,20 @@ early speech/overlap and warrants listening to the recording. The test currently
 does not enforce a performance threshold. An evaluator model can misrecognise
 audio, so check the recording and screenshot before attributing a failure.
 
-To compare the installed LLMs `qwen3:8b`, `qwen2:7b`, `llama3.2:latest`:
+To compare Gemma 4 through LiveKit Inference with the local Ollama model:
 
 1. Save the current server configuration and confirm the service uses the selected
-   model. Your existing `load_dotenv(override=True)` means the .env setting will
-   override an exported model variable. Change OLLAMA_MODEL in a controlled local
-   test configuration and restart the server. Restore the original configuration
-   after the benchmark. Do not edit bot.py.
+   provider and model. Change `LLM_PROVIDER`, `LIVEKIT_LLM_MODEL`, or
+   `OLLAMA_MODEL` in `server/.env`, as appropriate, and restart the Pipecat
+   process. Restore the original configuration after the benchmark. Do not edit
+   `bot.py`.
 2. Run a warm-up, then repeat identical tests sequentially (e.g. 20+ runs per
    model; more for stable percentiles). Record cold and warm tests separately.
-3. Set TEST_MODEL_LABEL to the **verified** model on each invocation. Keep
-   Whisper, Kokoro, prompts, hardware, fixture hash, evaluator, browser version
-   and background load constant.
+3. Set `TEST_MODEL_LABEL` to the **verified** provider and model on each
+   invocation. Keep Whisper, Kokoro, prompts, hardware, fixture hash, evaluator,
+   browser version and background load constant. Since the hosted and local
+   routes differ in network and hosting, treat the results as full-path
+   comparisons, not model-only performance claims.
 4. Compare pass rate, median/p95 onset latency, failure count, and audio correctness;
    retain failed runs instead of discarding their timings. Record memory pressure
    and thermal/load conditions separately. Never pool unmatched test conditions.

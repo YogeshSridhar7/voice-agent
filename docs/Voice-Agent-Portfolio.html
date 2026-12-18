@@ -17,20 +17,20 @@
 <header>
 <div class="eyebrow">Engineering portfolio · Technical article</div>
 <h1>Voice-Agent</h1>
-<p class="subtitle">Building and evaluating a modular, local-first conversational AI system without committing the application to one provider.</p>
+<p class="subtitle">Building and evaluating a modular conversational AI system without committing the application to one provider.</p>
 <p class="disclosure">I used AI assistance for structuring, editing and presentation; the ideas, learning, examples, interpretations and conclusions are my own.</p>
 <p class="meta">Project baseline: December 2026 · Python 3.12 · Pipecat 1.18.0 · LiveKit Agents 1.9.1 · Apple Silicon · Portfolio case study</p>
 </header>
 <section id="abstract">
 <h2>Abstract</h2>
 <p>My experience in voluntary voice-AI quality engineering prompted me to build a demonstrable voice agent of my own. I wanted to understand the system from the implementation side as well as the testing side: how speech becomes model input, how the response is generated and spoken, and how each stage can be tested. My objective was to run it on my existing hardware without becoming dependent on paid inference APIs or a single model. I was initially exploring Pipecat because it offered a way to combine different AI services. However, the question that mattered to me was not just how to get the quickstart working: if I wanted to replace Pipecat, the speech recogniser, the language model or the voice generator tomorrow, how much of the application would I have to rebuild?</p>
-<p>I first built a local-first cascade on a MacBook Air M5: Pipecat and SmallWebRTC for realtime orchestration and transport, MLX Whisper for recognition, Qwen3 served by Ollama for language generation, and Kokoro for synthesis. I have since added an optional, independently runnable LiveKit Agents runtime using LiveKit Inference. The two runtimes share assistant prompt text, not a framework-neutral pipeline or provider abstraction. The Pipecat conversation has been exercised locally; the LiveKit runtime has passed import and command checks but still needs credentials and a live session. Neither runtime has completed a formal latency, accuracy, fault-tolerance, security or concurrency evaluation.</p>
+<p>I first built a local-first cascade on a MacBook Air M5: Pipecat and SmallWebRTC for realtime orchestration and transport, MLX Whisper for recognition, Qwen3 served by Ollama for language generation, and Kokoro for synthesis. The Pipecat LLM is now selectable: LiveKit Inference with Gemma 4 is the default, and Ollama remains available for local comparison. I have also added an optional, independently runnable LiveKit Agents runtime. The two frameworks share assistant prompt text, not a framework-neutral pipeline or provider abstraction. The earlier Pipecat/Ollama conversation has been exercised locally; the new Pipecat/Gemma configuration and LiveKit Agents runtime still need credentialed live sessions. Neither runtime has completed a formal latency, accuracy, fault-tolerance, security or concurrency evaluation.</p>
 <div class="callout">
 <p><strong>Project at a glance</strong></p>
 <ul>
-<li><strong>Built:</strong> a functioning local Pipecat voice agent and a separate LiveKit Agents runtime, each with its own framework session and inference path.</li>
+<li><strong>Built:</strong> a Pipecat voice agent with a selectable local Ollama or hosted LiveKit Inference LLM, plus a separate LiveKit Agents runtime.</li>
 <li><strong>Shared deliberately:</strong> assistant system and greeting instructions; no universal framework adapter or shared business-logic layer is claimed.</li>
-<li><strong>Verification so far:</strong> local Pipecat conversation; syntax, lint, dependency-lock and import checks for both runtimes. A credentialed LiveKit session is still pending.</li>
+<li><strong>Verification so far:</strong> the earlier Pipecat/Ollama conversation and local provider-construction/token-scope checks; no LiveKit Inference request or credentialed LiveKit Agents session has yet been run.</li>
 <li><strong>Next milestone:</strong> run the LiveKit session, then establish comparable scenarios and capture latency, transcription, speech quality and failure behaviour under clearly matched or explicitly differentiated conditions.</li>
 </ul>
 <p class="small">Readers interested in the design can start with <a href="#mental-model">architecture</a>; the <a href="#case-study">implementation journey</a> and <a href="#evaluation">evaluation framework</a> explain the engineering and quality assurance approach.</p>
@@ -38,13 +38,13 @@
 </section>
 <section id="project-profile">
 <h2><span class="num">Project profile</span>Voice AI quality engineering and conversational AI</h2>
-<p>I built and locally ran a browser-based voice-agent prototype using Python 3.12. Its primary runtime uses Pipecat to connect realtime WebRTC audio to a cascaded speech-to-text, language-model and text-to-speech pipeline using MLX Whisper, Qwen3 through Ollama, and Kokoro. A second runtime uses LiveKit Agents with LiveKit Inference for Deepgram Flux, Gemma 4 and Deepgram Aura-2.</p>
+<p>I built and locally ran a browser-based voice-agent prototype using Python 3.12. Its Pipecat runtime connects realtime WebRTC audio to local MLX Whisper and Kokoro, and selects either Gemma 4 through LiveKit Inference or Qwen3 through Ollama for LLM inference. LiveKit Inference is the configured default; Ollama remains selectable. A second runtime uses LiveKit Agents with hosted Deepgram Flux, Gemma 4 and Deepgram Aura-2.</p>
 <h3>What I built and learned</h3>
 <ul>
-<li>I integrated a working local voice pipeline with SmallWebRTC, Silero voice activity detection, MLX Whisper speech recognition, Ollama LLM inference and Kokoro speech synthesis.</li>
+<li>I integrated a working Pipecat voice pipeline with SmallWebRTC, Silero voice activity detection, MLX Whisper speech recognition and Kokoro speech synthesis, and made its Ollama or LiveKit Inference LLM selectable through configuration.</li>
 <li>I added a separate LiveKit Agents runtime with its own session lifecycle and configurable LiveKit Inference model identifiers; only the assistant instructions are shared between the framework implementations.</li>
 <li>I investigated dependency and model-format issues and documented setup, architecture boundaries, failure modes and a reproducible local run path.</li>
-<li>I verified imports, syntax and linting for both runtimes. The LiveKit path has not yet been connected to LiveKit Cloud, and comparative latency, transcription accuracy, voice quality and failure-recovery tests remain future work.</li>
+<li>I verified imports, syntax and linting for both runtimes, and checked that Pipecat constructs either configured LLM path. The new hosted Gemma profile still needs a credentialed request; comparative latency, transcription accuracy, voice quality and failure-recovery tests remain future work.</li>
 </ul>
 <h3>Skills and technologies</h3>
 <p><strong>Programming:</strong> Python 3.12, uv dependency management.</p>
@@ -98,10 +98,10 @@
 <h3>1.2 Core mental model and functional requirements</h3>
 <p>Think of the agent as a conversation control loop operating over continuous audio. The microphone generates samples at a constant rate; models operate at variable rates. Orchestration must reconcile these two clocks while controlling when the agent is permitted to speak, when it must stop and which conversational state remains valid. Raw model capability is necessary, but not sufficient.</p>
 <div class="callout"><p><strong>Central design principle:</strong> models transform information; the framework coordinates time, state and cancellation; application code defines what the agent is allowed to do.</p></div>
-<p>I prioritised local inference, no mandatory commercial API subscriptions, natural English conversation and the ability to test different providers on the same hardware. I did not try to identify one universally superior model; I wanted a repeatable way to discover which model and runtime combination best serves the conversation. The local approach gives me control over data flow and recurring costs, but it also makes me responsible for compute, maintenance and availability.</p>
+<p>I initially prioritised local inference, no mandatory commercial API subscriptions, natural English conversation and the ability to test different providers on the same hardware. The current Pipecat default uses hosted LiveKit Inference for Gemma 4, while local Ollama/Qwen3 remains selectable for comparison. I did not try to identify one universally superior model; I want a repeatable way to discover which model and runtime combination best serves the conversation. The local option gives me control over data flow and recurring costs, but it also makes me responsible for compute, maintenance and availability.</p>
 <div class="tablewrap"><table><thead><tr><th>Requirement</th><th>Design consequence</th><th>Baseline evidence</th></tr></thead><tbody>
 <tr><td>Speech in / speech out</td><td>Browser audio, STT, LLM and TTS</td><td>Working conversation reported</td></tr>
-<tr><td>Local processing</td><td>Loopback Ollama, MLX and Kokoro</td><td>Configured; external inference not required</td></tr>
+<tr><td>Local processing</td><td>MLX Whisper and Kokoro; Ollama remains an optional LLM profile</td><td>Default LLM uses hosted Gemma 4; select Ollama to keep LLM inference local</td></tr>
 <tr><td>Second framework runtime</td><td>Separate LiveKit Agents package using LiveKit Inference</td><td>Implemented and import-checked; live session awaits LiveKit credentials</td></tr>
 <tr><td>Natural interaction</td><td>VAD, turn management, concise spoken output, interruption handling</td><td>VAD wired; formal interaction tests pending</td></tr>
 <tr><td>Replaceable services</td><td>Separate providers, explicit settings, framework-specific orchestration</td><td>Two runtimes and shared prompt text; factories and shared domain contracts not implemented</td></tr>
@@ -114,7 +114,7 @@
 <p>A cascade exposes intermediate text, making the system easier to inspect, replace and test than a single speech-to-speech black box. The diagram below documents the local Pipecat path only. A second, independently launched LiveKit Agents runtime is implemented alongside it; the two frameworks do not share a media pipeline or session lifecycle.<sup><a href="#r1">[1]</a></sup><sup><a href="#r2">[2]</a></sup></p>
 <figure class="diagram">
 <svg viewBox="0 0 720 546" role="img" aria-labelledby="arch-title arch-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="arch-title">Local voice agent architecture</title><desc id="arch-desc">Browser microphone passes audio over SmallWebRTC into Pipecat, through MLX Whisper, user context and Silero turn detection, Ollama Qwen3, Kokoro, and the transport output. Assistant context feeds conversation history.</desc>
+<title id="arch-title">Pipecat voice agent architecture</title><desc id="arch-desc">Browser microphone passes audio over SmallWebRTC into Pipecat, through MLX Whisper, user context and Silero turn detection, LiveKit Inference Gemma 4 by default or Ollama Qwen3 when selected, Kokoro, and the transport output. Assistant context feeds conversation history.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#50705b"/></marker></defs>
 <rect x="12" y="12" width="696" height="66" rx="4" fill="#e6eae0" stroke="#a0aa9a"/>
 <g fill="#263b30" font-family="system-ui,sans-serif" text-anchor="middle"><text x="360" y="36" font-size="17" font-weight="700">Browser · microphone and speaker</text><text x="360" y="57" font-size="13">SmallWebRTC · bidirectional audio</text></g>
@@ -125,17 +125,17 @@
 </g>
 <g fill="#263b30" font-family="system-ui,sans-serif" text-anchor="middle" font-size="15" font-weight="650">
 <text x="177" y="161">Transport input</text><text x="177" y="235">MLX Whisper</text><text x="177" y="312">User aggregator</text>
-<text x="542" y="312">Ollama · Qwen3 8B</text><text x="542" y="235">Kokoro TTS</text><text x="542" y="161">Transport output</text><text x="177" y="406">Silero VAD</text><text x="542" y="406">Assistant aggregator</text>
+<text x="542" y="312">LiveKit Inference · Gemma 4</text><text x="542" y="235">Kokoro TTS</text><text x="542" y="161">Transport output</text><text x="177" y="406">Silero VAD</text><text x="542" y="406">Assistant aggregator</text>
 </g>
 <g fill="#607064" font-family="system-ui,sans-serif" font-size="12.5" text-anchor="middle">
-<text x="177" y="179">Incoming audio frames</text><text x="177" y="253">Speech → transcript</text><text x="177" y="331">Turns + message history</text><text x="542" y="331">Text via localhost:11434/v1</text><text x="542" y="253">Text → speech</text><text x="542" y="179">Outgoing audio frames</text><text x="177" y="425">Speech activity / boundaries</text><text x="542" y="425">Updates shared LLM context</text>
+<text x="177" y="179">Incoming audio frames</text><text x="177" y="253">Speech → transcript</text><text x="177" y="331">Turns + message history</text><text x="542" y="331">Hosted inference gateway</text><text x="542" y="253">Text → speech</text><text x="542" y="179">Outgoing audio frames</text><text x="177" y="425">Speech activity / boundaries</text><text x="542" y="425">Updates shared LLM context</text>
 </g>
 <g fill="none" stroke="#50705b" stroke-width="2" marker-end="url(#arrow)">
 <path d="M177 78V140"/><path d="M177 192V214"/><path d="M177 266V288"/><path d="M307 318H412"/><path d="M542 288V266"/><path d="M542 214V192"/><path d="M542 140V78"/><path d="M177 383V348" stroke-dasharray="4 4"/><path d="M672 166H688V417H672" stroke-dasharray="4 4"/><path d="M412 417H356V338H307" stroke-dasharray="4 4"/>
 </g><text x="360" y="481" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#607064">WorkerRunner · frame lifecycle · cancellation · metrics</text>
 <g font-family="system-ui,sans-serif" font-size="12" fill="#607064"><path d="M36 523H78" stroke="#50705b" stroke-width="2"/><text x="87" y="527">Media / text processing</text><path d="M365 523H407" stroke="#50705b" stroke-width="2" stroke-dasharray="4 4"/><text x="416" y="527">Control / context relationship</text></g>
 </svg>
-<figcaption>Figure 1. Implemented Pipecat cascade and local service boundaries. The Silero analyser is configured on the user aggregator; the assistant aggregator follows transport output in the source pipeline. Dashed links represent logical relationships, not independent network calls. LiveKit is a separate runtime and is not depicted here.</figcaption>
+<figcaption>Figure 1. Pipecat cascade with LiveKit Inference Gemma 4 as the configured LLM profile; setting <code>LLM_PROVIDER=ollama</code> selects local Ollama instead. The Silero analyser is configured on the user aggregator; the assistant aggregator follows transport output in the source pipeline. Dashed links represent logical relationships, not independent network calls. LiveKit Agents is a separate runtime and is not depicted here.</figcaption>
 </figure>
 <h3>Framework runtime decision</h3>
 <p>I chose two runnable framework implementations in one server project rather than migrating the existing Pipecat app or pretending that the frameworks are interchangeable behind a universal interface. The source layout is:</p>
@@ -149,7 +149,7 @@
 └── uv.lock                        # Resolved dependencies for this project</code></pre>
 <p>The original <code>uv run bot.py</code> entry point remains as a small compatibility wrapper. New code belongs in the relevant runtime package. From <code>server/</code>, I can run Pipecat with <code>uv run python -m runtimes.pipecat.agent</code>, then open <code>http://localhost:7860/client/</code> in a browser. LiveKit runs with <code>uv sync --locked --group livekit</code> followed by <code>uv run --locked --group livekit python -m runtimes.livekit.agent dev</code>; its browser client is the LiveKit Agent Console for the configured Cloud project.</p>
 <p>The project uses one <code>server/.env</code> and one <code>server/uv.lock</code>, not one file per runtime. Pipecat settings and LiveKit settings use separate variable names; the optional <code>livekit</code> dependency group keeps installation selectable while uv resolves the project lock together. Separate environment files or lockfiles would require a deliberate split into independently configured projects, and are not part of this implementation.</p>
-<p>The profiles are intentionally not a controlled framework-only benchmark: Pipecat uses local MLX Whisper, Ollama/Qwen3 and Kokoro, whereas LiveKit uses hosted LiveKit Inference with Deepgram Flux, Gemma 4 and Aura-2. The LiveKit path has passed syntax, lint, import and launcher-help checks, but I have not connected it to a credentialed LiveKit project or completed a live session. The existing browser Playwright test targets Pipecat only; shared scenario execution and comparative metrics remain future work.</p>
+<p>The Pipecat LLM is selectable through <code>LLM_PROVIDER</code>: <code>livekit</code> is the default and routes Gemma 4 through LiveKit Inference; <code>ollama</code> selects the prior local Qwen3 profile. STT and TTS remain local in either Pipecat profile. The separate LiveKit Agents runtime uses hosted Deepgram Flux, Gemma 4 and Aura-2. The hosted and local profiles differ in network and hosting conditions, so a timing comparison is not an isolated comparison of model weights. A credentialed LiveKit Inference request and the corresponding performance comparison remain to be run.</p>
 <h3>Session lifecycle</h3>
 <ol>
 <li>The runner creates a transport and initialises per-session services and conversation context.</li>
@@ -207,7 +207,7 @@
 <h2><span class="num">05 / Capacity</span>Is the MacBook Air M5 sufficient?</h2>
 <p>Before downloading models, I wanted to understand whether my MacBook Air M5 — 24 GB unified memory, 1 TB SSD and a 10-core configuration — was sufficient for the project. My successful local conversation answers the feasibility question for this stack. It does not establish sustained throughput, simultaneous session capacity or worst-case latency.</p>
 <div class="tablewrap"><table><thead><tr><th>Installed Ollama model</th><th>Reported disk size</th><th>Intended role</th></tr></thead><tbody>
-<tr><td><code>qwen3:8b</code></td><td>5.2 GB</td><td>Current conversation model</td></tr>
+<tr><td><code>qwen3:8b</code></td><td>5.2 GB</td><td>Local Ollama comparison profile; used in the earlier smoke run</td></tr>
 <tr><td><code>qwen2:7b</code></td><td>4.4 GB</td><td>Existing comparison candidate</td></tr>
 <tr><td><code>llama3.2:latest</code></td><td>2.0 GB</td><td>Potential lower-memory baseline</td></tr>
 <tr><td><code>all-minilm:latest</code></td><td>45 MB</td><td>Embedding model for future retrieval, not dialogue generation</td></tr>
@@ -286,46 +286,70 @@ open http://localhost:7860/client/</code></pre>
 </section>
 <section id="implementation">
 <h2><span class="num">07 / Baseline implementation</span>Configuration and code</h2>
-<p>The primary Pipecat profile uses local services, so it needs no inference-provider API key. The optional LiveKit profile in the same <code>server/.env</code> uses separate variable names and requires LiveKit Cloud connection credentials. The example below shows the local settings; private credentials belong only in the ignored real environment file.</p>
+<p>The Pipecat LLM provider is selected with <code>LLM_PROVIDER</code>. The default <code>livekit</code> profile routes Gemma 4 through LiveKit Inference and requires a LiveKit API key and secret; <code>ollama</code> selects the local Qwen3 model. STT and TTS remain local in either profile. Private credentials belong only in the ignored real environment file.</p>
 <pre><code># server/.env
 
 WHISPER_MODEL="mlx-community/whisper-large-v3-turbo-q4"
 
-# Ollama (LLM)
+# Pipecat LLM selector: livekit (default) or ollama
+LLM_PROVIDER=livekit
+
+# Local Ollama profile
 OLLAMA_MODEL="qwen3:8b"
 OLLAMA_BASE_URL="http://localhost:11434/v1"
 
-# Text-to-Speech
-KOKORO_VOICE_ID="bf_emma"</code></pre>
-<pre><code># Optional LiveKit profile in the same server/.env
-LIVEKIT_URL=
+# LiveKit Inference profile
+LIVEKIT_INFERENCE_URL="https://agent-gateway.livekit.cloud/v1"
+LIVEKIT_LLM_MODEL="google/gemma-4-31b-it"
 LIVEKIT_API_KEY=
 LIVEKIT_API_SECRET=
+
+# Text-to-Speech
+KOKORO_VOICE_ID="bf_emma"</code></pre>
+<pre><code># Optional LiveKit Agents runtime in the same server/.env
+LIVEKIT_URL=
 LIVEKIT_STT_MODEL=deepgram/flux-general-en
 LIVEKIT_LLM_MODEL=google/gemma-4-31b-it
 LIVEKIT_TTS_MODEL=deepgram/aura-2
 LIVEKIT_TTS_VOICE=athena</code></pre>
 <p>The shared file is a convenience, not a requirement for framework coupling: each runtime reads its own prefixed settings. A separate dotenv file for each runtime has not been implemented; the current launchers load <code>server/.env</code>. <code>server/pyproject.toml</code> defines Pipecat dependencies plus an optional <code>livekit</code> group, and the single <code>server/uv.lock</code> resolves the project and its optional dependency groups.</p>
-<p>The corresponding service construction in the Pipecat runtime is shown below, with whitespace normalised for readability and the existing prompt extracted into a variable. These are excerpts, not a standalone replacement for the scaffold.</p>
-<pre><code>from pipecat.transcriptions.language import Language
-from pipecat.services.whisper.stt import WhisperSTTServiceMLX
+<p>The Pipecat runtime selects the LLM once when it starts. Set <code>LLM_PROVIDER</code> in <code>server/.env</code> to <code>livekit</code> or <code>ollama</code>; then restart the process. The provider construction follows the installed Pipecat services:</p>
+<pre><code>import os
+
+from pipecat.transcriptions.language import Language
+from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.services.ollama.llm import OLLamaLLMService
+from pipecat.services.whisper.stt import WhisperSTTServiceMLX
 from pipecat.services.kokoro.tts import KokoroTTSService
 from voice_agent.prompts import GREETING_INSTRUCTIONS, SYSTEM_INSTRUCTIONS
 
 # Inside run_bot(), after loading configuration:
+provider = os.getenv("LLM_PROVIDER", "livekit").strip().lower()
+if provider == "livekit":
+    llm = OpenAILLMService(
+        api_key=_create_livekit_inference_token(),
+        base_url=os.getenv(
+            "LIVEKIT_INFERENCE_URL",
+            "https://agent-gateway.livekit.cloud/v1",
+        ),
+        settings=OpenAILLMService.Settings(
+            model=os.getenv("LIVEKIT_LLM_MODEL", "google/gemma-4-31b-it"),
+            system_instruction=SYSTEM_INSTRUCTIONS,
+        ),
+    )
+elif provider == "ollama":
+    llm = OLLamaLLMService(
+        base_url=os.getenv("OLLAMA_BASE_URL"),
+        settings=OLLamaLLMService.Settings(
+            model=os.getenv("OLLAMA_MODEL"),
+            system_instruction=SYSTEM_INSTRUCTIONS,
+        ),
+    )
+
 stt = WhisperSTTServiceMLX(
     settings=WhisperSTTServiceMLX.Settings(
         model=os.getenv("WHISPER_MODEL")
     )
-)
-
-llm = OLLamaLLMService(
-    base_url=os.getenv("OLLAMA_BASE_URL"),
-    settings=OLLamaLLMService.Settings(
-        model=os.getenv("OLLAMA_MODEL"),
-        system_instruction=SYSTEM_INSTRUCTIONS,
-    ),
 )
 
 tts = KokoroTTSService(
@@ -334,7 +358,7 @@ tts = KokoroTTSService(
         language=Language.EN_GB,
     )
 )</code></pre>
-<p>Python class names are case-sensitive. <code>OLLamaLLMService</code> (capital OLL) is the adapter name in Pipecat's documented API and the working source, not <code>OllamaLLMService</code>.<sup><a href="#r9">[9]</a></sup> Ollama executes Qwen3; the adapter translates the framework interaction into the runtime's API. The nested <code>Settings</code> classes match the installed Pipecat style and should be preferred to obsolete examples of constructor-level model arguments.<sup><a href="#r10">[10]</a></sup></p>
+<p>The LiveKit option uses Pipecat's OpenAI-compatible adapter against the LiveKit Inference gateway. It signs a short-lived access token with the existing LiveKit API key and secret and grants inference only; no room connection or <code>LIVEKIT_URL</code> is needed for this Pipecat profile. The Ollama option remains a local alternative. The nested <code>Settings</code> classes are the installed Pipecat configuration style. LiveKit's official model identifier is <code>google/gemma-4-31b-it</code>.<sup><a href="#r19">[19]</a></sup></p>
 <p>The system and greeting instructions are defined once in <code>server/voice_agent/prompts.py</code> and imported by both runtime implementations. The system prompt asks for helpful, brief, speakable responses without emojis, bullets or visual formatting. That is an interface contract: written Markdown is not necessarily natural spoken language. <code>bf_emma</code> is paired with <code>Language.EN_GB</code>; this is a TTS setting, not a guarantee that transcription uses British spelling or understands every accent.</p>
 <h3>7.1 Pipeline and context</h3>
 <pre><code>context = LLMContext()
@@ -603,8 +627,8 @@ async def on_latency_measured(observer, latency_seconds):
 <p>These are proposed pilot targets, not actual results or universal industry standards. An offline Whisper cascade may not reach the latency budget without tuning or a different ASR backend. Revise targets explicitly for the product and hardware. WER is (substitutions + deletions + insertions) / reference words; it can exceed 100%. Test entity accuracy separately because a single wrong digit can be more consequential than several filler words.</p>
 <h3>11.3 Current Pipecat browser smoke test</h3>
 <p>I implemented a black-box Playwright smoke test in a separate <code>tests/</code> uv project. It opens the real Pipecat Playground, connects through SmallWebRTC, injects a fixed synthetic question through a virtual microphone, records the returned audio and independently transcribes it with Faster-Whisper. The assertion checks that “Paris” appears as a standalone word in the agent's response. The test deliberately leaves the production bot and its model services unmocked.</p>
-<p>One end-to-end run passed with the transcript “The capital of France is Paris”; the measured browser audio onset was 6,514 ms after the fixture end. This is a single smoke observation, not a latency benchmark, percentile, WER result or service-level target. The test writes per-run JSON, audio, transcript and browser diagnostics. A compatibility regression test also guards the Faster-Whisper/PyAV file-opening mismatch; the test project pins PyAV below 19 because PyAV 19 removed the argument expected by the installed evaluator.</p>
-<p>The current browser suite verifies Pipecat only. It does not automate LiveKit Agent Console sessions. The next testing step is to add repeatable runs and a shared scenario definition, then record model/runtime labels, turn timing, transcription, audio quality and failures. Compare framework effects separately from inference-provider effects: the current Pipecat profile is local, while the LiveKit profile uses hosted Inference models.</p>
+<p>One end-to-end run using the earlier local Ollama profile passed with the transcript “The capital of France is Paris”; the measured browser audio onset was 6,514 ms after the fixture end. This is a single smoke observation, not a latency benchmark, percentile, WER result or service-level target, and it does not measure the newly configured Gemma profile. The test writes per-run JSON, audio, transcript and browser diagnostics. A compatibility regression test also guards the Faster-Whisper/PyAV file-opening mismatch; the test project pins PyAV below 19 because PyAV 19 removed the argument expected by the installed evaluator.</p>
+<p>The current browser suite verifies Pipecat only. It does not automate LiveKit Agent Console sessions. Run the same Pipecat fixture with <code>LLM_PROVIDER=livekit</code> and <code>LLM_PROVIDER=ollama</code>; label each run with the actual provider/model and hold prompt, STT, TTS, fixture and test conditions fixed. The results compare full hosted and local inference paths, not model weights alone, because their network and hosting conditions differ.</p>
 <h3>11.4 Test pyramid and regression cases</h3>
 <div class="tablewrap"><table><thead><tr><th>Test level</th><th>Cases and pass conditions</th></tr></thead><tbody>
 <tr><td>Unit</td><td>Required environment variables; URL/type validation; prompt rendering; policy-denied tools; idempotency; greeting guard. Mock inference.</td></tr>
@@ -634,7 +658,7 @@ uv run pytest e2e/test_voice_conversation.py -v -s \
 <tr><td>Model compatibility</td><td>Pipecat uses the selected MLX checkpoint, Ollama URL and British English synthesis; evaluator pins PyAV below 19.</td><td>Model tag, runtime format and transitive media APIs must be verified.</td></tr>
 <tr><td>Functional baseline</td><td>I ran the agent locally and it worked well.</td><td>Preserve the working configuration before optimisation or refactoring.</td></tr>
 </tbody></table></div>
-<p>Both runtime modules pass syntax, lint and import checks; both command-line entry paths for Pipecat display help successfully. The Pipecat end-to-end smoke test has passed one recorded run. I have not recorded statistically useful latency distributions, WER measurements or cross-framework automated regression results. The LiveKit path has not yet been connected to a credentialed Cloud project. I would not use a single result to claim that one stack outperforms another or that either is production-ready.</p>
+<p>Both runtime modules pass syntax, lint and import checks; the Pipecat provider selector constructs both configured services without issuing a model request. Both command-line entry paths for Pipecat display help successfully. The earlier Pipecat/Ollama end-to-end smoke test passed one recorded run. I have not run the new Gemma profile with credentials or recorded statistically useful latency distributions, WER measurements or cross-framework automated regression results. The separate LiveKit Agents runtime also awaits a credentialed session. I would not use a single result to claim that one stack outperforms another or that either is production-ready.</p>
 </section>
 <section id="roadmap">
 <h2><span class="num">13 / Operational maturity</span>Production hardening roadmap</h2>
@@ -691,7 +715,7 @@ git switch -c feature/production-foundation</code></pre>
 <tr><td>Orchestration</td><td>Pipecat / workers / frames; optional LiveKit Agents session</td><td>Each runtime owns its lifecycle; only prompt text is shared so far</td></tr>
 <tr><td>Audio transport</td><td>SmallWebRTC</td><td>Can audio and control events round-trip?</td></tr>
 <tr><td>Speech input</td><td>Silero + MLX Whisper turbo Q4</td><td>Is the turn complete and the transcript correct?</td></tr>
-<tr><td>Reasoning</td><td>Ollama + Qwen3 8B</td><td>Is the first usable output fast, grounded and permitted?</td></tr>
+<tr><td>Reasoning</td><td>LiveKit Inference Gemma 4 by default; Ollama/Qwen3 selectable</td><td>Is the first usable output fast, grounded and permitted?</td></tr>
 <tr><td>Speech output</td><td>Kokoro, bf_emma, EN_GB</td><td>Is speech clear, timely, and interruptible?</td></tr>
 </tbody></table></div>
 <h3>Remember the implementation rules</h3>
