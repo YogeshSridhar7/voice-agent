@@ -117,11 +117,37 @@ uv run python -c "from livekit import api; from pipecat.services.whisper.stt imp
 uv run ruff check .
 ```
 
-The import check verifies installed dependencies, not hosted inference or audio. LiveKit credentials are required for an actual Gemma request; Ollama must be running to test the local profile. The browser conversation is the end-to-end manual smoke test. Performance comparisons should use the same fixture, prompt, STT and TTS, label the provider/model, and report hosted-vs-local path results rather than model-only claims.
+The import check verifies installed dependencies, not hosted inference or audio.
+LiveKit credentials are required for an actual Gemma request; Ollama must be
+running to test the local profile.
+
+For the recorded-audio end-to-end test, run the Pipecat agent in one terminal,
+then run these commands from the repository root in another:
+
+```bash
+cd tests
+uv sync
+uv run playwright install chromium
+uv run python scripts/make_fixture.py
+uv run pytest e2e/test_voice_conversation.py -v -s \
+  --html=reports/latest.html --self-contained-html
+uv run pytest e2e/test_voice_evaluator.py -v
+uv run python scripts/evaluate_voice_run.py reports/<run-id>/result.json
+```
+
+The browser test replays the recorded WAV through the real Pipecat Playground.
+DeepEval then scores its captured run using the local Ollama `qwen3:8b` judge
+and deterministic voice metrics; it does not change the agent's selected model.
+The pytest output prints the run directory to use in the final command. See the
+[test and evaluation guide](tests/README.md) for the full setup and limitations.
+Performance comparisons should use the same fixture, prompt, STT and TTS, label
+the provider/model, and report hosted-vs-local path results rather than
+model-only claims.
 
 ## Documentation
 
 - [Portfolio case study](docs/Voice-Agent-Portfolio.html) - architecture, implementation decisions, failure analysis, evaluation plan, and production-hardening roadmap.
+- [Recorded voice tests and DeepEval](tests/README.md) - setup, replay, scoring, evidence and limitations.
 - [Getting started with a Pipecat coding agent](GETTING_STARTED.md)
 - [Pipecat documentation](https://docs.pipecat.ai/)
 

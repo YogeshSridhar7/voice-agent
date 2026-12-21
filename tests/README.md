@@ -1,4 +1,4 @@
-# Voice Agent — black-box E2E smoke test
+# Voice Agent — recorded-audio E2E and DeepEval
 
 This is a separate Python test project targeting **the existing Pipecat Playground** at
 `http://localhost:7860/client/`. It does not import or modify `server/bot.py`,
@@ -13,13 +13,10 @@ change the production transport, or mock any of the agent's AI services.
   downloads. Hosted inference may be subject to LiveKit project quotas and pricing.
 - An independent CPU-based Faster-Whisper evaluator (tiny.en by default); it
   transcribes the returned WebRTC audio **after** the browser test session ends.
+- Local Ollama with `qwen3:8b` for DeepEval's fixed answer-quality judge. The
+  judge runs on `localhost` and is independent of the Pipecat LLM profile.
 
 ## Setup
-
-Place this `tests` directory beside `server` at the voice-agent project root.
-If a tests directory already exists, merge the new files (do not overwrite your
-existing configuration or tests without review). If its manifest already exists,
-add the dependencies instead: `uv add --dev pytest pytest-playwright pytest-html faster-whisper`.
 
 From the project root:
 
@@ -41,15 +38,27 @@ separate from the bot's dependencies. Faster-Whisper calls a PyAV API that is
 not present in PyAV 19, so the evaluator pins PyAV below 19 without changing
 the server's environment.
 
+Check the local judge model before running evaluation:
+
+```bash
+ollama list
+ollama pull qwen3:8b  # only if it is not already installed
+```
+
+DeepEval is installed only in this test project. The evaluator configures
+`OllamaModel` directly; it does not change global DeepEval settings or send the
+answer-judge request to a hosted provider.
+
 ## Run
 
 Terminal 1 (existing server; no source edits):
 ```bash
-cd voice-agent/server
+cd server
 uv run python -m runtimes.pipecat.agent
 ```
 
-`uv run bot.py` remains available as a compatibility launcher.
+`uv run bot.py` remains available as a compatibility launcher. The following
+manual browser command is optional; Playwright opens its own Chromium session:
 
 With the bot running, open the Pipecat client on macOS:
 
@@ -59,17 +68,41 @@ open http://localhost:7860/client/
 
 Terminal 2 (independent tests):
 ```bash
-cd voice-agent/tests
+cd tests
 uv run pytest e2e/test_voice_conversation.py -v -s \
   --html=reports/latest.html --self-contained-html
 ```
 
-The test opens a separate Chromium window, clicks the real Connect button,
-waits for the inferred end of the greeting, injects the WAV via a virtual
-microphone, receives actual SmallWebRTC audio, records the response, disconnects,
-and independently transcribes the recording. Paris must appear as a standalone
-word in the captured answer. This is a smoke assertion, not a proof of general
-factual accuracy; listen to the recording if the assertion fails.
+  The test opens Chromium, connects through the real SmallWebRTC path, waits for
+  the greeting to finish, and replays each WAV in
+  [`scenarios/capital_of_france.json`](scenarios/capital_of_france.json) through a
+  virtual microphone. It captures Pipecat's final user transcription from RTVI,
+  records each spoken reply, disconnects, and independently transcribes the reply
+  audio. Required facts must appear in that audio transcript. This deterministic
+  assertion is a smoke check, not a proof of general factual accuracy; review the
+  recording if it fails.
+
+  After a passed browser run, use the evidence directory printed by pytest to run
+  DeepEval:
+
+  ```bash
+  uv run python scripts/evaluate_voice_run.py reports/<run-id>/result.json
+  ```
+
+  The evaluator writes `deepeval.json` and PCM WAV clips beside the original
+  recordings. It reports:
+
+  - answer correctness using DeepEval `GEval` with the local Ollama `qwen3:8b`
+    judge;
+  - transcription accuracy by comparing each scenario's reference text with
+    Pipecat's own Whisper transcript, using the deterministic word-error check;
+  - deterministic audio integrity, speech intelligibility and sequential
+    turn-taking metrics.
+
+  Metric scores are report-only in this first baseline; the required-fact smoke
+  assertion remains a hard test check. A one-turn case cannot establish
+  turn-consistency or exercise barge-in. The evaluator does not use RAG metrics:
+  the current server has no retrieval/context-fetching component.
 
 This Playwright test targets the Pipecat Playground only. The optional LiveKit
 runtime uses LiveKit rooms and is currently exercised manually through the
@@ -116,12 +149,14 @@ uv run pytest e2e/test_voice_conversation.py -v -s
 
 A unique subdirectory of `reports/` contains:
 
-- `result.json`: pass/fail, the failing stage (if applicable), fixture SHA-256,
-  expected answer, actual transcript, connection state, timing and model label.
-- `response.webm`: actual captured remote speech, including the question interval
-  and some silence. The recording is generated only when the browser reaches
-  the recording stage; failures before then won't have audio.
-- `transcript.txt`: independent transcription when evaluation runs.
+- `result.json`: pass/fail, failing stage, per-turn fixture hashes and reference
+  text, Pipecat transcript, independent reply transcript, timing, connection
+  state and model label.
+- `response-<turn>.webm`: captured reply audio for each turn.
+- `transcript-<turn>.txt`: independent Faster-Whisper transcription of each
+  spoken reply.
+- `response-<turn>.wav`: trimmed PCM audio prepared for DeepEval.
+- `deepeval.json`: report-only score, reason and voice-metric breakdowns.
 - `browser.log`: console and page errors.
 - `failure.png` or `final.png`: diagnostics or completed browser state.
 - `latest.html`: pytest HTML report for the latest invocation (if enabled).
@@ -134,13 +169,12 @@ any demonstration artefacts before committing a deliberately selected copy.
 
 The probe records **browser-received audio onset minus scheduled fixture end**,
 using the browser's monotonic clock and a sampled RMS threshold. It is an
-approximation of end-of-utterance to received audio. It is not speaker-hardware
-playout latency and may differ from Pipecat's internal turn-detection timestamps.
-Silence of 1.8 seconds is the heuristic for inferring speech completion; long
-pauses may require improving this detection. A negative value flags possible
-early speech/overlap and warrants listening to the recording. The test currently
-does not enforce a performance threshold. An evaluator model can misrecognise
-audio, so check the recording and screenshot before attributing a failure.
+approximation of end-of-utterance to received audio, not speaker-hardware
+playout latency; it may differ from Pipecat's internal turn-detection timestamps.
+Silence of 1.8 seconds is the heuristic for inferring response completion. The
+first run records a baseline and does not enforce a latency threshold. An
+evaluator model can misrecognise audio, so check the recording before
+attributing a failure.
 
 To compare Gemma 4 through LiveKit Inference with the local Ollama model:
 
@@ -162,14 +196,12 @@ To compare Gemma 4 through LiveKit Inference with the local Ollama model:
 
 ## What has and hasn't been verified
 
-The provided test source was syntax-checked. The actual Playground on your local
-Mac, its installed Pipecat version and local model services cannot be accessed
-from the authoring workspace; the first real execution is still pending. A browser
-loopback execution attempt here was blocked by a missing Chromium binary. The
-Connect locator is based on the supplied screenshot. The Disconnect control is
-optional: if the name differs, the test closes its browser session and records
-that fact, rather than claiming a verified UI disconnection. The script is a
-starter smoke test, not a completed production readiness suite.
+The browser and evaluator still need to be run against the intended live Pipecat
+configuration before treating their scores as a benchmark. The evaluator unit
+tests cover audio conversion and timing-based trimming. The suite remains a
+starter baseline: it does not cover LiveKit runtime automation, barge-in,
+noise/accent variation, soak testing or statistically meaningful model
+comparisons.
 
 ## Technical references
 
@@ -180,3 +212,7 @@ starter smoke test, not a completed production readiness suite.
 - https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/stop
 - https://github.com/SYSTRAN/faster-whisper
 - https://docs.pipecat.ai/client/concepts/choosing-a-transport
+- https://docs.pipecat.ai/api-reference/server/rtvi/rtvi-observer
+- https://deepeval.com/docs/evaluation-voice
+- https://deepeval.com/docs/metrics-transcription-accuracy
+- https://deepeval.com/integrations/models/ollama

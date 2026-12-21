@@ -1,4 +1,4 @@
-"""Black-box speech-to-speech test of Pipecat Playground, via SmallWebRTC."""
+"""Black-box recorded-audio tests of Pipecat Playground, via SmallWebRTC."""
 import base64
 import json
 import os
@@ -13,47 +13,64 @@ from playwright.sync_api import expect
 ROOT = Path(__file__).resolve().parents[1]
 URL = os.getenv("VOICE_AGENT_URL", "http://localhost:7860/client/")
 MODEL_LABEL = os.getenv("TEST_MODEL_LABEL", "qwen3:8b")  # label, not server config
-FIXTURE = ROOT / "fixtures" / "audio" / "capital_of_france.wav"
+SCENARIO = ROOT / "scenarios" / "capital_of_france.json"
 PROBE = ROOT / "helpers" / "media_probe.js"
 LIMIT_MS = int(os.getenv("VOICE_TEST_TIMEOUT_MS", "120000"))
 
 
 def test_speech_to_speech(playwright):
-    """E2E-001: real browser connection, real speech, actual spoken answer."""
-    assert FIXTURE.exists(), f"Missing {FIXTURE}; run python scripts/make_fixture.py"
+    """E2E-001: replay recorded caller turns through the real voice pipeline."""
+    scenario = json.loads(SCENARIO.read_text(encoding="utf-8"))
+    assert scenario["turns"], f"Scenario has no turns: {SCENARIO}"
+    turn_specs = scenario["turns"]
+    fixtures = []
+    for spec in turn_specs:
+        fixture = (SCENARIO.parent / spec["audio"]).resolve()
+        assert fixture.is_file(), (
+            f"Missing {fixture}; run python scripts/make_fixture.py"
+        )
+        fixtures.append((fixture, fixture.read_bytes()))
+
     run_dir = ROOT / "reports" / (
         datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
     )
     run_dir.mkdir(parents=True)
-    payload = FIXTURE.read_bytes()
     report = {
-        "case_id": "E2E-001",
+        "case_id": scenario["scenario_id"],
+        "description": scenario["description"],
         "url": URL,
         "model_label": MODEL_LABEL,
-        "fixture_sha256": sha256(payload).hexdigest(),
-        "expected_answer": "Paris",
         "result": "failed",
         "stage": "browser launch",
+        "turns": [
+            {
+                "index": index,
+                "user_audio_file": str(fixture.relative_to(ROOT)),
+                "fixture_sha256": sha256(payload).hexdigest(),
+                "reference_transcript": spec["reference_transcript"],
+                "expected_outcome": spec["expected_outcome"],
+                "required_facts": spec["required_facts"],
+            }
+            for index, (spec, (fixture, payload)) in enumerate(
+                zip(turn_specs, fixtures, strict=True)
+            )
+        ],
     }
     console = []
     browser = None
     page = None
     context = None
-    recording_saved = False
 
-    def save_audio():
-        nonlocal recording_saved
-        if recording_saved or page is None:
+    def save_audio(index, data):
+        if not data:
             return
-        data = page.evaluate("() => window.__voiceE2E?.stopRecording()")
-        if data:
-            path = run_dir / "response.webm"
-            path.write_bytes(base64.b64decode(data["base64"], validate=True))
-            report["audio_file"] = path.name
-            report["response_audio_bytes"] = data["bytes"]
-            report["response_audio_mime_type"] = data["mimeType"]
-            report["timing"] = data["timing"]
-            recording_saved = True
+        path = run_dir / f"response-{index}.webm"
+        path.write_bytes(base64.b64decode(data["base64"], validate=True))
+        turn_report = report["turns"][index]
+        turn_report["response_audio_file"] = path.name
+        turn_report["response_audio_bytes"] = data["bytes"]
+        turn_report["response_audio_mime_type"] = data["mimeType"]
+        turn_report["timing"] = data["timing"]
 
     try:
         browser = playwright.chromium.launch(
@@ -72,6 +89,7 @@ def test_speech_to_speech(playwright):
         expect(connect).to_be_enabled(timeout=30_000)
 
         report["stage"] = "connect and greet"
+        page.evaluate("() => window.__voiceE2E.markCallStart()")
         connect.click()
         page.wait_for_function(
             "() => window.__voiceE2E?.snapshot().greetingFinished === true",
@@ -80,17 +98,42 @@ def test_speech_to_speech(playwright):
         report["connection"] = page.evaluate("() => window.__voiceE2E.snapshot()")
         assert any(p["connectionState"] == "connected"
                    for p in report["connection"]["peers"]), report["connection"]
-        report["stage"] = "inject audio question"
-        page.evaluate("(wav) => window.__voiceE2E.startQuestion(wav)",
-                      base64.b64encode(payload).decode("ascii"))
-        report["stage"] = "receive response audio"
-        page.wait_for_function(
-            "() => window.__voiceE2E?.snapshot().responseFinished === true",
-            timeout=LIMIT_MS,
-        )
-        save_audio()
-        assert report["response_audio_bytes"] > 0, "Received empty audio recording"
-        assert report["timing"]["firstRemoteAudioAfterFixtureEndMs"] is not None
+        for index, (turn_spec, (_, payload)) in enumerate(
+            zip(turn_specs, fixtures, strict=True)
+        ):
+            report["stage"] = f"inject caller audio turn {index + 1}"
+            page.evaluate(
+                "(wav) => window.__voiceE2E.startQuestion(wav)",
+                base64.b64encode(payload).decode("ascii"),
+            )
+            report["stage"] = f"receive agent response turn {index + 1}"
+            page.wait_for_function(
+                "index => window.__voiceE2E?.snapshot().turns[index]?.responseFinished === true",
+                arg=index,
+                timeout=LIMIT_MS,
+            )
+            page.wait_for_function(
+                "index => (window.__voiceE2E?.snapshot().turns[index]?.userTranscriptions.length || 0) > 0",
+                arg=index,
+                timeout=min(LIMIT_MS, 30_000),
+            )
+            state = page.evaluate(
+                "(index) => window.__voiceE2E.snapshot().turns[index]",
+                index,
+            )
+            assert state["userTranscriptions"], (
+                f"Pipecat did not report a final user transcript for turn {index + 1}"
+            )
+            report["turns"][index]["agent_transcript"] = state["userTranscriptions"][-1]
+            audio_data = page.evaluate("() => window.__voiceE2E.stopRecording()")
+            save_audio(index, audio_data)
+            assert report["turns"][index].get("response_audio_bytes", 0) > 0, (
+                f"Received empty audio recording for turn {index + 1}"
+            )
+            assert report["turns"][index]["timing"]["responseLatencyMs"] is not None, (
+                f"Could not measure response latency for turn {index + 1}"
+            )
+            report["turns"][index]["expected_outcome"] = turn_spec["expected_outcome"]
 
         report["stage"] = "disconnect"
         # The disconnected screenshot only proves the Connect selector; if the
@@ -113,25 +156,50 @@ def test_speech_to_speech(playwright):
         # inference outside the measured response time.
         report["stage"] = "independent speech validation"
         from faster_whisper import WhisperModel
+
         model = WhisperModel(
             os.getenv("EVAL_TRANSCRIBER_MODEL", "tiny.en"),
             device="cpu",
             compute_type="auto",
         )
-        segments, _ = model.transcribe(str(run_dir / "response.webm"),
-                                      language="en", beam_size=1, vad_filter=True)
-        transcript = " ".join(seg.text.strip() for seg in segments).strip()
-        report["response_transcript"] = transcript
-        (run_dir / "transcript.txt").write_text(transcript + "\n", encoding="utf-8")
-        assert re.search(r"\bParis\b", transcript, re.IGNORECASE), (
-            f"Expected Paris in captured speech; got {transcript!r}. "
-            f"Review {run_dir / 'response.webm'} to distinguish evaluator error."
-        )
+        for turn_report in report["turns"]:
+            response_path = run_dir / turn_report["response_audio_file"]
+            segments, _ = model.transcribe(
+                str(response_path),
+                language="en",
+                beam_size=1,
+                vad_filter=True,
+            )
+            transcript = " ".join(segment.text.strip() for segment in segments).strip()
+            turn_report["response_transcript"] = transcript
+            transcript_path = run_dir / f"transcript-{turn_report['index']}.txt"
+            transcript_path.write_text(transcript + "\n", encoding="utf-8")
+            turn_report["response_transcript_file"] = transcript_path.name
+            missing_facts = [
+                fact
+                for fact in turn_report["required_facts"]
+                if not re.search(rf"\b{re.escape(fact)}\b", transcript, re.IGNORECASE)
+            ]
+            assert not missing_facts, (
+                f"Required facts {missing_facts!r} missing from captured speech "
+                f"for turn {turn_report['index'] + 1}; got {transcript!r}. "
+                f"Review {response_path} to distinguish evaluator error."
+            )
         report["result"] = "passed"
         report["stage"] = "complete"
-        print(f"\nCaptured response: {transcript}")
-        print(f"Browser audio onset relative to fixture end: "
-              f"{report['timing']['firstRemoteAudioAfterFixtureEndMs']} ms")
+        for turn_report in report["turns"]:
+            print(
+                f"\nTurn {turn_report['index'] + 1} response: "
+                f"{turn_report['response_transcript']}"
+            )
+            print(
+                "Pipecat Whisper transcript: "
+                f"{turn_report['agent_transcript']}"
+            )
+            print(
+                "Response latency: "
+                f"{turn_report['timing']['responseLatencyMs']} ms"
+            )
     except BaseException as error:
         report["error"] = f"{type(error).__name__}: {error}"
         if page is not None and not page.is_closed():
@@ -142,10 +210,18 @@ def test_speech_to_speech(playwright):
                 page.screenshot(path=run_dir / "failure.png", timeout=5_000)
             except Exception as diag_error:
                 report["diagnostics_error"] = str(diag_error)
-            try:
-                save_audio()
-            except Exception as audio_error:
-                report["audio_capture_error"] = str(audio_error)
+            for index, turn_report in enumerate(report["turns"]):
+                if turn_report.get("response_audio_file"):
+                    continue
+                try:
+                    save_audio(
+                        index,
+                        page.evaluate(
+                            "() => window.__voiceE2E?.stopRecording()"
+                        ),
+                    )
+                except Exception as audio_error:
+                    report.setdefault("audio_capture_errors", []).append(str(audio_error))
         raise
     finally:
         for resource in (context, browser):

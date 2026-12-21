@@ -12,8 +12,11 @@ dev = [
     "pytest-html>=4,<5",
     "faster-whisper>=1.1,<2",
     "av>=11,<19",
+    "deepeval>=4.3.7",
+    "ollama>=0.6,<1",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["e2e"]
 addopts = "-ra"
+pythonpath = ["."]

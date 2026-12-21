@@ -1,0 +1,12 @@
+{
+  "scenario_id": "capital_of_france",
+  "description": "Ask for the capital of France and verify the spoken answer.",
+  "turns": [
+    {
+      "audio": "../fixtures/audio/capital_of_france.wav",
+      "reference_transcript": "What is the capital of France?",
+      "expected_outcome": "The agent correctly identifies Paris as the capital of France.",
+      "required_facts": ["Paris"]
+    }
+  ]
+}
