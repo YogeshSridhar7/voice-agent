@@ -946,6 +946,22 @@ nvtx = [
 ]
 
 [[package]]
+name = "deepgram-sdk"
+version = "7.24.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pydantic-core" },
+    { name = "typing-extensions" },
+    { name = "websockets" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c2/46/75f0cfde69df5993e5445404dd33d22296af0e89df945fd19acb21f595bc/deepgram_sdk-7.24.0.tar.gz", hash = "sha256:5b8d9c418841e4794176bfca31638c25adef4494b1313cabba625557fb032be1", size = 278067, upload-time = "2026-12-17T14:50:43.577Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7d/16/486bf3285ab974b74ce824a074111314971cfab93a2de8b2e7f2afb3d374/deepgram_sdk-7.24.0-py3-none-any.whl", hash = "sha256:099c61b3596256c9aad8f671d6b4ed38383d98b28a0759ee32b8289b198af049", size = 708301, upload-time = "2026-12-17T14:50:42.182Z" },
+]
+
+[[package]]
 name = "detect-installer"
 version = "0.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -3752,6 +3768,9 @@ wheels = [
 ]
 
 [package.optional-dependencies]
+deepgram = [
+    { name = "deepgram-sdk" },
+]
 evals = [
     { name = "jinja2" },
     { name = "kokoro-onnx" },
@@ -5958,7 +5977,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "livekit-api" },
-    { name = "pipecat-ai", extra = ["evals", "kokoro", "mlx-whisper", "runner", "webrtc", "whisper"] },
+    { name = "pipecat-ai", extra = ["deepgram", "evals", "kokoro", "mlx-whisper", "runner", "webrtc", "whisper"] },
 ]
 
 [package.dev-dependencies]
@@ -5976,7 +5995,7 @@ livekit = [
 [package.metadata]
 requires-dist = [
     { name = "livekit-api", specifier = ">=2,<3" },
-    { name = "pipecat-ai", extras = ["evals", "kokoro", "mlx-whisper", "runner", "silero", "webrtc", "whisper"], specifier = "==1.18.0" },
+    { name = "pipecat-ai", extras = ["cartesia", "deepgram", "evals", "kokoro", "mlx-whisper", "runner", "silero", "webrtc", "whisper"], specifier = "==1.18.0" },
 ]
 
 [package.metadata.requires-dev]

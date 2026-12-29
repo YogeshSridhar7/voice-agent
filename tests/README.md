@@ -7,6 +7,9 @@ change the production transport, or mock any of the agent's AI services.
 ## Requirements
 
 - macOS with Python 3.12, uv, and your existing running Pipecat agent.
+- Deepgram and Cartesia credentials plus `CARTESIA_VOICE_ID` in `server/.env`
+  when using the default Pipecat speech profile (`STT_PROVIDER=deepgram`,
+  `TTS_PROVIDER=cartesia`).
 - LiveKit Cloud API key and secret in `server/.env` when `LLM_PROVIDER=livekit`
   (the default profile uses Gemma 4 through LiveKit Inference).
 - Internet access for the first dependency, Chromium, and evaluation transcriber
@@ -95,7 +98,8 @@ uv run pytest e2e/test_voice_conversation.py -v -s \
   - answer correctness using DeepEval `GEval` with the local Ollama `qwen3:8b`
     judge;
   - transcription accuracy by comparing each scenario's reference text with
-    Pipecat's own Whisper transcript, using the deterministic word-error check;
+    Pipecat's own configured STT transcript (Deepgram by default), using the
+    deterministic word-error check;
   - deterministic audio integrity, speech intelligibility and sequential
     turn-taking metrics.
 
@@ -186,10 +190,10 @@ To compare Gemma 4 through LiveKit Inference with the local Ollama model:
 2. Run a warm-up, then repeat identical tests sequentially (e.g. 20+ runs per
    model; more for stable percentiles). Record cold and warm tests separately.
 3. Set `TEST_MODEL_LABEL` to the **verified** provider and model on each
-   invocation. Keep Whisper, Kokoro, prompts, hardware, fixture hash, evaluator,
-   browser version and background load constant. Since the hosted and local
-   routes differ in network and hosting, treat the results as full-path
-   comparisons, not model-only performance claims.
+   invocation. Keep STT/TTS providers and models, prompts, hardware, fixture
+   hash, evaluator, browser version and background load constant. Since the
+   hosted and local routes differ in network and hosting, treat the results as
+   full-path comparisons, not model-only performance claims.
 4. Compare pass rate, median/p95 onset latency, failure count, and audio correctness;
    retain failed runs instead of discarding their timings. Record memory pressure
    and thermal/load conditions separately. Never pool unmatched test conditions.
